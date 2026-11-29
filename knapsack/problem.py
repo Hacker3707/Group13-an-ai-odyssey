@@ -1,0 +1,66 @@
+import numpy as np
+
+
+class KnapsackInstance:
+    """0-1 Knapsack instance with weights w, values v and capacity C."""
+
+    def __init__(self, w, v, C):
+        w = np.asarray(w)
+        v = np.asarray(v)
+
+        if w.ndim != 1 or v.ndim != 1 or w.size == 0 or w.shape != v.shape:
+            raise ValueError("w and v must be non-empty vectors of equal length.")
+        if w.dtype.kind not in "iu" or v.dtype.kind not in "iu":
+            raise ValueError("Weights and values must be integers.")
+        if np.any(w <= 0) or np.any(v < 0):
+            raise ValueError("Weights must be positive and values non-negative.")
+        if isinstance(C, (bool, np.bool_)) or not isinstance(C, (int, np.integer)) or C < 0:
+            raise ValueError("Capacity must be a non-negative integer.")
+
+        self.w = w.astype(np.int64)
+        self.v = v.astype(np.int64)
+        self.C = int(C)
+        self.n = len(self.w)
+
+    @classmethod
+    def from_dict(cls, data):
+        items = data["items"]
+        n = data["n_items"]
+        if type(n) is not int or not isinstance(items, list) or n != len(items):
+            raise ValueError("n_items must match the number of items.")
+        return cls(
+            w=[item["weight"] for item in items],
+            v=[item["value"] for item in items],
+            C=data["capacity"],
+        )
+
+    def is_binary(self, x) -> bool:
+        """Return whether x is a binary vector of length n."""
+        try:
+            x = np.asarray(x)
+        except (TypeError, ValueError):
+            return False
+        return bool(
+            x.shape == (self.n,)
+            and x.dtype.kind in "biuf"
+            and np.all((x == 0) | (x == 1))
+        )
+
+    def _validate_solution(self, x) -> np.ndarray:
+        if not self.is_binary(x):
+            raise ValueError("x must be a binary vector of length n.")
+        return np.asarray(x, dtype=np.int8)
+
+    def value(self, x) -> int:
+        """Return total value of binary vector x: sum(v_i * x_i)."""
+        x = self._validate_solution(x)
+        return int(np.dot(self.v, x))
+
+    def weight(self, x) -> int:
+        """Return total weight of binary vector x: sum(w_i * x_i)."""
+        x = self._validate_solution(x)
+        return int(np.dot(self.w, x))
+
+    def is_feasible(self, x) -> bool:
+        """Return whether x is binary and sum(w_i * x_i) <= C."""
+        return self.is_binary(x) and self.weight(x) <= self.C
