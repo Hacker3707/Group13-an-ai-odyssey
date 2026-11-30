@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from data.generator import generate_knapsack_dataset
-from knapsack.problem import KnapsackInstance
+from knapsack.problem__0_1 import KnapsackInstance
 
 
 DATASETS = Path(__file__).resolve().parents[1] / "data" / "datasets"
