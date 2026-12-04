@@ -3,14 +3,17 @@ from models.backtracking_worker import BacktrackingWorker
 
 
 class MainController:
-    """Controller: nhận thao tác từ View, gọi Model và cập nhật View."""
+    """Điều phối View và Model."""
 
     def __init__(self, view):
         self.view = view
         self.model = KnapsackModel()
         self.worker = None
 
-        self.view.run_requested.connect(self.run_backtracking)
+        self.view.run_backtracking_requested.connect(
+            self.run_backtracking
+        )
+        self.view.run_woa_requested.connect(self.run_woa)
         self.load_datasets()
 
     def load_datasets(self):
@@ -32,3 +35,7 @@ class MainController:
         self.worker.finished_signal.connect(self.view.show_result)
         self.worker.error_signal.connect(self.view.show_error)
         self.worker.start()
+
+    def run_woa(self):
+        # TODO: Kết nối BinaryWOASolver tại đây khi solver đã sẵn sàng.
+        self.view.show_woa_not_connected()

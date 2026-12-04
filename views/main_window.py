@@ -2,76 +2,132 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QComboBox, QFrame, QTextEdit,
-    QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox
+    QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox,
+    QStackedWidget
 )
 
 from views.styles import MAIN_STYLE
 
 
 class MainWindow(QMainWindow):
-    """View: chỉ tạo giao diện và hiển thị dữ liệu."""
+    """View: tạo giao diện và hiển thị dữ liệu; không chạy thuật toán."""
 
-    run_requested = Signal()
+    run_backtracking_requested = Signal()
+    run_woa_requested = Signal()
 
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Knapsack Experiment Dashboard")
         self.resize(1250, 800)
         self.kpi_labels = {}
+        self.woa_kpi_labels = {}
         self._setup_ui()
 
     def _setup_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
 
-        main_layout = QHBoxLayout(central)
-        main_layout.setContentsMargins(0, 0, 0, 0)
-        main_layout.setSpacing(0)
+        root_layout = QHBoxLayout(central)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
+        # ---------------- SIDEBAR ----------------
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(220)
+        sidebar.setFixedWidth(225)
         side_layout = QVBoxLayout(sidebar)
-        side_layout.setContentsMargins(18, 25, 18, 20)
+        side_layout.setContentsMargins(16, 24, 16, 20)
+        side_layout.setSpacing(7)
 
         logo = QLabel("KNAPSACK LAB")
         logo.setObjectName("logo")
         side_layout.addWidget(logo)
-        side_layout.addSpacing(30)
+        side_layout.addSpacing(24)
 
-        for name in ["Dashboard", "Datasets", "Algorithms", "Experiments", "Reports"]:
+        self.dashboard_button = QPushButton("⌄  Dashboard")
+        self.dashboard_button.setObjectName("menuButton")
+        self.dashboard_button.setCheckable(True)
+        self.dashboard_button.setChecked(True)
+        self.dashboard_button.clicked.connect(self._toggle_dashboard_menu)
+        side_layout.addWidget(self.dashboard_button)
+
+        self.algorithm_menu = QFrame()
+        self.algorithm_menu.setObjectName("subMenu")
+        sub_layout = QVBoxLayout(self.algorithm_menu)
+        sub_layout.setContentsMargins(12, 2, 0, 5)
+        sub_layout.setSpacing(4)
+
+        self.backtracking_nav = QPushButton("↳  Backtracking")
+        self.backtracking_nav.setObjectName("subMenuButton")
+        self.backtracking_nav.setCheckable(True)
+        self.backtracking_nav.setChecked(True)
+        self.backtracking_nav.clicked.connect(
+            lambda: self.show_algorithm_page("backtracking")
+        )
+
+        self.woa_nav = QPushButton("↳  WOA")
+        self.woa_nav.setObjectName("subMenuButton")
+        self.woa_nav.setCheckable(True)
+        self.woa_nav.clicked.connect(
+            lambda: self.show_algorithm_page("woa")
+        )
+
+        sub_layout.addWidget(self.backtracking_nav)
+        sub_layout.addWidget(self.woa_nav)
+        side_layout.addWidget(self.algorithm_menu)
+
+        for name in ["Datasets", "Experiments", "Reports"]:
             button = QPushButton(name)
             button.setObjectName("menuButton")
+            button.setEnabled(False)  # Chưa gắn chức năng điều hướng
             side_layout.addWidget(button)
 
         side_layout.addStretch()
-        version = QLabel("Version 1.0")
+        version = QLabel("Version 1.1")
         version.setObjectName("version")
         side_layout.addWidget(version)
 
-        content = QWidget()
-        content.setObjectName("content")
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(30, 25, 30, 25)
-        content_layout.setSpacing(20)
+        # ---------------- CONTENT STACK ----------------
+        self.pages = QStackedWidget()
+        self.backtracking_page = self._build_backtracking_page()
+        self.woa_page = self._build_woa_page()
+        self.pages.addWidget(self.backtracking_page)
+        self.pages.addWidget(self.woa_page)
+
+        root_layout.addWidget(sidebar)
+        root_layout.addWidget(self.pages, 1)
+        self.setStyleSheet(MAIN_STYLE)
+
+    def _build_page_header(self, title_text, description_text):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(30, 25, 30, 25)
+        layout.setSpacing(18)
 
         header = QHBoxLayout()
-        title = QLabel("Backtracking Dashboard")
+        title = QLabel(title_text)
         title.setObjectName("pageTitle")
         header.addWidget(title)
         header.addStretch()
         subtitle = QLabel("0-1 Knapsack")
         subtitle.setObjectName("subtitle")
         header.addWidget(subtitle)
-        content_layout.addLayout(header)
+        layout.addLayout(header)
 
-        description = QLabel("Run and evaluate Original Backtracking algorithm")
+        description = QLabel(description_text)
         description.setObjectName("description")
-        content_layout.addWidget(description)
+        layout.addWidget(description)
+        return page, layout
 
-        selector_frame = QFrame()
-        selector_frame.setObjectName("card")
-        selector_layout = QHBoxLayout(selector_frame)
+    def _build_backtracking_page(self):
+        page, layout = self._build_page_header(
+            "Backtracking Dashboard",
+            "Run and evaluate Original Backtracking algorithm"
+        )
+
+        selector = QFrame()
+        selector.setObjectName("card")
+        selector_layout = QHBoxLayout(selector)
         selector_layout.addWidget(QLabel("Select Dataset:"))
 
         self.dataset_combo = QComboBox()
@@ -80,37 +136,26 @@ class MainWindow(QMainWindow):
 
         self.run_button = QPushButton("Run Backtracking")
         self.run_button.setObjectName("runButton")
-        self.run_button.clicked.connect(self.run_requested.emit)
+        self.run_button.clicked.connect(self.run_backtracking_requested.emit)
         selector_layout.addWidget(self.run_button)
-        content_layout.addWidget(selector_frame)
+        layout.addWidget(selector)
 
-        cards_layout = QGridLayout()
-        cards_layout.setSpacing(15)
-        for index, (title_text, key) in enumerate([
+        cards = QGridLayout()
+        cards.setSpacing(15)
+        for index, (label_text, key) in enumerate([
             ("Best Value", "best_value"),
             ("Total Weight", "total_weight"),
             ("Execution Time", "exec_time"),
             ("Nodes Visited", "nodes_visited"),
         ]):
-            card = QFrame()
-            card.setObjectName("card")
-            layout = QVBoxLayout(card)
-
-            label = QLabel(title_text)
-            label.setObjectName("kpiTitle")
-            value = QLabel("--")
-            value.setObjectName("kpiValue")
-            layout.addWidget(label)
-            layout.addWidget(value)
-
+            card, value = self._make_kpi_card(label_text)
             self.kpi_labels[key] = value
-            cards_layout.addWidget(card, 0, index)
-
-        content_layout.addLayout(cards_layout)
+            cards.addWidget(card, 0, index)
+        layout.addLayout(cards)
 
         self.status_label = QLabel("Waiting for experiment...")
         self.status_label.setObjectName("status")
-        content_layout.addWidget(self.status_label)
+        layout.addWidget(self.status_label)
 
         detail_frame = QFrame()
         detail_frame.setObjectName("card")
@@ -123,11 +168,11 @@ class MainWindow(QMainWindow):
         self.details.setReadOnly(True)
         self.details.setMinimumHeight(130)
         detail_layout.addWidget(self.details)
-        content_layout.addWidget(detail_frame)
+        layout.addWidget(detail_frame)
 
         table_title = QLabel("Experiment History")
         table_title.setObjectName("sectionTitle")
-        content_layout.addWidget(table_title)
+        layout.addWidget(table_title)
 
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels([
@@ -137,29 +182,119 @@ class MainWindow(QMainWindow):
             QHeaderView.ResizeMode.Stretch
         )
         self.table.setAlternatingRowColors(True)
-        content_layout.addWidget(self.table)
+        layout.addWidget(self.table, 1)
+        return page
 
-        main_layout.addWidget(sidebar)
-        main_layout.addWidget(content)
-        self.setStyleSheet(MAIN_STYLE)
+    def _build_woa_page(self):
+        page, layout = self._build_page_header(
+            "Whale Optimization Dashboard",
+            "Run and evaluate the WOA algorithm for 0-1 Knapsack"
+        )
+
+        selector = QFrame()
+        selector.setObjectName("card")
+        selector_layout = QHBoxLayout(selector)
+        selector_layout.addWidget(QLabel("Select Dataset:"))
+
+        self.woa_dataset_combo = QComboBox()
+        self.woa_dataset_combo.setMinimumWidth(350)
+        selector_layout.addWidget(self.woa_dataset_combo)
+
+        self.run_woa_button = QPushButton("Run WOA")
+        self.run_woa_button.setObjectName("runButton")
+        self.run_woa_button.clicked.connect(self.run_woa_requested.emit)
+        selector_layout.addWidget(self.run_woa_button)
+        layout.addWidget(selector)
+
+        cards = QGridLayout()
+        cards.setSpacing(15)
+        for index, (label_text, key) in enumerate([
+            ("Best Value", "best_value"),
+            ("Total Weight", "total_weight"),
+            ("Execution Time", "exec_time"),
+            ("Best Fitness", "best_fitness"),
+        ]):
+            card, value = self._make_kpi_card(label_text)
+            self.woa_kpi_labels[key] = value
+            cards.addWidget(card, 0, index)
+        layout.addLayout(cards)
+
+        self.woa_status_label = QLabel(
+            "WOA is not connected to a solver yet."
+        )
+        self.woa_status_label.setObjectName("status")
+        layout.addWidget(self.woa_status_label)
+
+        info = QFrame()
+        info.setObjectName("card")
+        info_layout = QVBoxLayout(info)
+        heading = QLabel("WOA Experiment")
+        heading.setObjectName("sectionTitle")
+        info_layout.addWidget(heading)
+
+        self.woa_details = QTextEdit()
+        self.woa_details.setReadOnly(True)
+        self.woa_details.setPlaceholderText(
+            "Kết quả WOA sẽ hiển thị tại đây sau khi kết nối BinaryWOASolver."
+        )
+        self.woa_details.setMinimumHeight(180)
+        info_layout.addWidget(self.woa_details)
+        layout.addWidget(info)
+        layout.addStretch()
+        return page
+
+    @staticmethod
+    def _make_kpi_card(label_text):
+        card = QFrame()
+        card.setObjectName("card")
+        card_layout = QVBoxLayout(card)
+
+        label = QLabel(label_text)
+        label.setObjectName("kpiTitle")
+        value = QLabel("--")
+        value.setObjectName("kpiValue")
+        card_layout.addWidget(label)
+        card_layout.addWidget(value)
+        return card, value
+
+    def _toggle_dashboard_menu(self, checked):
+        self.algorithm_menu.setVisible(checked)
+        self.dashboard_button.setText(
+            "⌄  Dashboard" if checked else "›  Dashboard"
+        )
+
+    def show_algorithm_page(self, algorithm):
+        is_backtracking = algorithm == "backtracking"
+        self.pages.setCurrentWidget(
+            self.backtracking_page if is_backtracking else self.woa_page
+        )
+        self.backtracking_nav.setChecked(is_backtracking)
+        self.woa_nav.setChecked(not is_backtracking)
+        self.dashboard_button.setChecked(True)
+        self.algorithm_menu.setVisible(True)
 
     def set_datasets(self, dataset_paths):
         self.dataset_combo.clear()
+        self.woa_dataset_combo.clear()
         for path in dataset_paths:
-            self.dataset_combo.addItem(path.name, str(path))
+            label = path.name
+            value = str(path)
+            self.dataset_combo.addItem(label, value)
+            self.woa_dataset_combo.addItem(label, value)
 
     def selected_dataset_path(self):
         return self.dataset_combo.currentData()
 
     def set_running(self, running):
         self.run_button.setEnabled(not running)
-        self.run_button.setText("Running..." if running else "Run Backtracking")
+        self.run_button.setText(
+            "Running..." if running else "Run Backtracking"
+        )
         if running:
             self.status_label.setText("Backtracking is running...")
 
     def show_result(self, data):
         self.set_running(False)
-
         self.kpi_labels["best_value"].setText(str(data["best_value"]))
         self.kpi_labels["total_weight"].setText(
             f'{data["total_weight"]} / {data["capacity"]}'
@@ -169,7 +304,6 @@ class MainWindow(QMainWindow):
 
         status = "PASS" if data["passed"] else "FAIL"
         self.status_label.setText(f"Experiment Status: {status}")
-
         self.details.setPlainText(
             f'Dataset: {data["name"]}\n'
             f'Number of Items: {data["n"]}\n'
@@ -196,3 +330,11 @@ class MainWindow(QMainWindow):
 
     def show_warning(self, message):
         QMessageBox.warning(self, "Warning", message)
+
+    def show_woa_not_connected(self):
+        QMessageBox.information(
+            self,
+            "WOA chưa được kết nối",
+            "Giao diện WOA đã có. Cần kết nối BinaryWOASolver "
+            "và định dạng kết quả trước khi chạy thực nghiệm."
+        )

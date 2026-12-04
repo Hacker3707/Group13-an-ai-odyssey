@@ -13,20 +13,35 @@ QWidget {
     font-size: 19px;
     font-weight: bold;
     color: #34734B;
+    padding: 4px 2px;
 }
-#menuButton {
+#menuButton, #subMenuButton {
     text-align: left;
-    padding: 12px;
+    padding: 11px 12px;
     border: none;
     border-radius: 7px;
     color: #365B40;
     background: transparent;
 }
-#menuButton:hover {
+#menuButton:hover, #subMenuButton:hover {
     background-color: #CDE6D1;
 }
+#menuButton:checked, #subMenuButton:checked {
+    background-color: #CDE6D1;
+    color: #28633B;
+    font-weight: bold;
+}
+#subMenu {
+    background: transparent;
+}
+#subMenuButton {
+    padding-left: 10px;
+    color: #54745C;
+}
+#menuButton:disabled {
+    color: #91A295;
+}
 #version { color: #829487; }
-#content { background-color: #F5F8F5; }
 #pageTitle {
     font-size: 25px;
     font-weight: bold;
