@@ -1,0 +1,5 @@
+variant,datasets_count,avg_exec_time,avg_nodes_visited,avg_nodes_to_best,avg_time_to_best,avg_nodes_pruned_bound,avg_node_reduction_vs_ori_pct,avg_optimality_gap_pct,timeout_rate_pct,timeout_limit
+Original Backtracking,24,3.754035,11881479.17,5349656.67,1.745505,0.0,0.0,6.3159,75.0,5.0
+Backtracking + Branch Ordering,24,3.753745,12197401.75,60455.21,0.018592,0.0,-6.48,0.0009,75.0,5.0
+Backtracking + Bound-based Pruning,24,1.529084,677038.04,570246.25,1.291689,246483.83,95.74,1.5904,29.17,5.0
+Branch and Bound,24,0.483305,734003.62,19803.75,0.013425,33491.92,95.57,0.0,8.33,5.0

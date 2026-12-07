@@ -1,0 +1,97 @@
+dataset,n,capacity,variant,exec_time,nodes_visited,nodes_to_best,time_to_best,nodes_pruned_bound,node_reduction_vs_ori_pct,best_value,total_weight,ref_optimal_value,optimality_gap_pct,timed_out,timeout_limit
+small_n10_uncorrelated.json,10,50,Original Backtracking,0.000177,588,17,3.1e-05,0,0.0,275,50,275,0.0,False,5.0
+small_n10_uncorrelated.json,10,50,Backtracking + Branch Ordering,0.000225,699,11,4.9e-05,0,-18.88,275,50,275,0.0,False,5.0
+small_n10_uncorrelated.json,10,50,Backtracking + Bound-based Pruning,4.3e-05,22,17,3.7e-05,5,96.26,275,50,275,0.0,False,5.0
+small_n10_uncorrelated.json,10,50,Branch and Bound,3e-05,16,11,2.5e-05,5,97.28,275,50,275,0.0,False,5.0
+small_n10_weakly_correlated.json,10,100,Original Backtracking,0.000344,1311,11,1.2e-05,0,0.0,131,97,131,0.0,False,5.0
+small_n10_weakly_correlated.json,10,100,Backtracking + Branch Ordering,0.000359,1311,11,2.7e-05,0,0.0,131,97,131,0.0,False,5.0
+small_n10_weakly_correlated.json,10,100,Backtracking + Bound-based Pruning,4e-05,35,11,2.2e-05,11,97.33,131,97,131,0.0,False,5.0
+small_n10_weakly_correlated.json,10,100,Branch and Bound,3.6e-05,35,11,2e-05,11,97.33,131,97,131,0.0,False,5.0
+knapsack_n15_strongly_correlated.json,15,366,Original Backtracking,0.011262,40168,5282,0.001401,0,0.0,466,366,466,0.0,False,5.0
+knapsack_n15_strongly_correlated.json,15,366,Backtracking + Branch Ordering,0.013843,42298,70,8.8e-05,0,-5.3,466,366,466,0.0,False,5.0
+knapsack_n15_strongly_correlated.json,15,366,Backtracking + Bound-based Pruning,0.000528,587,467,0.000418,172,98.54,466,366,466,0.0,False,5.0
+knapsack_n15_strongly_correlated.json,15,366,Branch and Bound,0.000131,148,70,7.4e-05,25,99.63,466,366,466,0.0,False,5.0
+knapsack_n15_uncorrelated.json,15,417,Original Backtracking,0.01092,38116,2729,0.000851,0,0.0,579,400,579,0.0,False,5.0
+knapsack_n15_uncorrelated.json,15,417,Backtracking + Branch Ordering,0.010606,39362,79,7.5e-05,0,-3.27,579,400,579,0.0,False,5.0
+knapsack_n15_uncorrelated.json,15,417,Backtracking + Bound-based Pruning,0.00031,292,248,0.000269,104,99.23,579,400,579,0.0,False,5.0
+knapsack_n15_uncorrelated.json,15,417,Branch and Bound,9.5e-05,58,31,7.3e-05,17,99.85,579,400,579,0.0,False,5.0
+knapsack_n15_weakly_correlated.json,15,452,Original Backtracking,0.0117,40401,7955,0.002211,0,0.0,500,452,500,0.0,False,5.0
+knapsack_n15_weakly_correlated.json,15,452,Backtracking + Branch Ordering,0.011518,38511,13534,0.004697,0,4.68,500,452,500,0.0,False,5.0
+knapsack_n15_weakly_correlated.json,15,452,Backtracking + Bound-based Pruning,0.000802,928,813,0.000689,287,97.7,500,452,500,0.0,False,5.0
+knapsack_n15_weakly_correlated.json,15,452,Branch and Bound,0.000318,373,339,0.000285,69,99.08,500,452,500,0.0,False,5.0
+medium_n20_strongly_correlated.json,20,100,Original Backtracking,0.061799,201642,78,3.9e-05,0,0.0,190,100,190,0.0,False,5.0
+medium_n20_strongly_correlated.json,20,100,Backtracking + Branch Ordering,0.052708,201642,78,6.7e-05,0,0.0,190,100,190,0.0,False,5.0
+medium_n20_strongly_correlated.json,20,100,Backtracking + Bound-based Pruning,0.000609,788,78,0.000101,101,99.61,190,100,190,0.0,False,5.0
+medium_n20_strongly_correlated.json,20,100,Branch and Bound,0.000484,788,78,6.9e-05,101,99.61,190,100,190,0.0,False,5.0
+knapsack_n25_strongly_correlated.json,25,561,Original Backtracking,5.000013,15076478,5631754,1.951682,0,0.0,737,557,737,0.0,True,5.0
+knapsack_n25_strongly_correlated.json,25,561,Backtracking + Branch Ordering,5.000004,16186331,813,0.000384,0,-7.36,737,557,737,0.0,True,5.0
+knapsack_n25_strongly_correlated.json,25,561,Backtracking + Bound-based Pruning,0.008771,5954,5615,0.008217,2686,99.96,737,557,737,0.0,False,5.0
+knapsack_n25_strongly_correlated.json,25,561,Branch and Bound,0.000482,483,323,0.000328,89,100.0,737,557,737,0.0,False,5.0
+knapsack_n25_uncorrelated.json,25,627,Original Backtracking,5.00001,9679553,7982468,3.867256,0,0.0,1119,609,1137,1.5831,True,5.0
+knapsack_n25_uncorrelated.json,25,627,Backtracking + Branch Ordering,5.000005,8343559,3791,0.003183,0,13.8,1137,625,1137,0.0,True,5.0
+knapsack_n25_uncorrelated.json,25,627,Backtracking + Bound-based Pruning,0.003267,1478,1462,0.003223,633,99.98,1137,625,1137,0.0,False,5.0
+knapsack_n25_uncorrelated.json,25,627,Branch and Bound,0.000266,92,76,0.000225,28,100.0,1137,625,1137,0.0,False,5.0
+knapsack_n25_weakly_correlated.json,25,649,Original Backtracking,5.000002,9499036,7189190,4.08849,0,0.0,711,649,717,0.8368,True,5.0
+knapsack_n25_weakly_correlated.json,25,649,Backtracking + Branch Ordering,5.000006,15287693,26,7.6e-05,0,-60.94,717,648,717,0.0,True,5.0
+knapsack_n25_weakly_correlated.json,25,649,Backtracking + Bound-based Pruning,0.004876,2677,2657,0.004834,886,99.97,717,648,717,0.0,False,5.0
+knapsack_n25_weakly_correlated.json,25,649,Branch and Bound,0.000188,45,26,0.000151,16,100.0,717,648,717,0.0,False,5.0
+knapsack_n35_strongly_correlated.json,35,771,Original Backtracking,5.00001,15296698,5835545,1.787086,0,0.0,1011,771,1011,0.0,True,5.0
+knapsack_n35_strongly_correlated.json,35,771,Backtracking + Branch Ordering,5.000012,7746354,1343,0.000961,0,49.36,1011,771,1011,0.0,True,5.0
+knapsack_n35_strongly_correlated.json,35,771,Backtracking + Bound-based Pruning,0.095702,31316,4258,0.010423,13005,99.8,1011,771,1011,0.0,False,5.0
+knapsack_n35_strongly_correlated.json,35,771,Branch and Bound,0.020037,14400,1331,0.002064,1053,99.91,1011,771,1011,0.0,False,5.0
+knapsack_n35_uncorrelated.json,35,788,Original Backtracking,5.000005,9985410,1387129,0.927801,0,0.0,1281,786,1328,3.5392,True,5.0
+knapsack_n35_uncorrelated.json,35,788,Backtracking + Branch Ordering,5.000008,15342668,36,9.8e-05,0,-53.65,1328,780,1328,0.0,True,5.0
+knapsack_n35_uncorrelated.json,35,788,Backtracking + Bound-based Pruning,0.006303,3748,3718,0.006198,1604,99.96,1328,780,1328,0.0,False,5.0
+knapsack_n35_uncorrelated.json,35,788,Branch and Bound,0.000248,81,36,0.000184,31,100.0,1328,780,1328,0.0,False,5.0
+knapsack_n35_weakly_correlated.json,35,837,Original Backtracking,5.000053,15854749,6728722,2.089693,0,0.0,916,834,938,2.3454,True,5.0
+knapsack_n35_weakly_correlated.json,35,837,Backtracking + Branch Ordering,5.000017,14602600,277130,0.106109,0,7.9,938,836,938,0.0,True,5.0
+knapsack_n35_weakly_correlated.json,35,837,Backtracking + Bound-based Pruning,0.028205,11694,11245,0.027046,4173,99.93,938,836,938,0.0,False,5.0
+knapsack_n35_weakly_correlated.json,35,837,Branch and Bound,0.001383,340,206,0.000875,91,100.0,938,836,938,0.0,False,5.0
+knapsack_n50_strongly_correlated.json,50,1373,Original Backtracking,5.000016,7768916,4939128,3.195988,0,0.0,1693,1373,1713,1.1675,True,5.0
+knapsack_n50_strongly_correlated.json,50,1373,Backtracking + Branch Ordering,5.000008,14481981,198,0.00042,0,-86.41,1713,1373,1713,0.0,True,5.0
+knapsack_n50_strongly_correlated.json,50,1373,Backtracking + Bound-based Pruning,0.252318,149330,94418,0.144014,66244,98.08,1713,1373,1713,0.0,False,5.0
+knapsack_n50_strongly_correlated.json,50,1373,Branch and Bound,0.007895,12838,198,0.000294,777,99.83,1713,1373,1713,0.0,False,5.0
+knapsack_n50_uncorrelated.json,50,1159,Original Backtracking,5.000006,17714675,7122341,2.061846,0,0.0,1827,1143,2183,16.3078,True,5.0
+knapsack_n50_uncorrelated.json,50,1159,Backtracking + Branch Ordering,5.000011,17711599,600,0.000277,0,0.02,2183,1159,2183,0.0,True,5.0
+knapsack_n50_uncorrelated.json,50,1159,Backtracking + Bound-based Pruning,0.022591,11591,11167,0.021695,4756,99.93,2183,1159,2183,0.0,False,5.0
+knapsack_n50_uncorrelated.json,50,1159,Branch and Bound,0.000342,205,88,0.000207,73,100.0,2183,1159,2183,0.0,False,5.0
+knapsack_n50_weakly_correlated.json,50,1269,Original Backtracking,5.000008,18259752,13445588,3.700697,0,0.0,1360,1269,1404,3.1339,True,5.0
+knapsack_n50_weakly_correlated.json,50,1269,Backtracking + Branch Ordering,5.000008,18786049,73,0.000153,0,-2.88,1404,1267,1404,0.0,True,5.0
+knapsack_n50_weakly_correlated.json,50,1269,Backtracking + Bound-based Pruning,0.02991,24134,23266,0.028837,9498,99.87,1404,1267,1404,0.0,False,5.0
+knapsack_n50_weakly_correlated.json,50,1269,Branch and Bound,0.000377,360,67,0.000173,72,100.0,1404,1267,1404,0.0,False,5.0
+knapsack_n100_strongly_correlated.json,100,2349,Original Backtracking,5.00003,19017886,17804274,4.672203,0,0.0,2929,2349,3079,4.8717,True,5.0
+knapsack_n100_strongly_correlated.json,100,2349,Backtracking + Branch Ordering,5.000041,18752899,354,0.000359,0,1.39,3079,2349,3079,0.0,True,5.0
+knapsack_n100_strongly_correlated.json,100,2349,Backtracking + Bound-based Pruning,5.000016,3244271,3184937,4.872942,1198201,82.94,3009,2349,3079,2.2735,True,5.0
+knapsack_n100_strongly_correlated.json,100,2349,Branch and Bound,0.002345,2966,354,0.000676,180,99.98,3079,2349,3079,0.0,False,5.0
+knapsack_n100_uncorrelated.json,100,2524,Original Backtracking,5.000042,19091022,13268559,3.441088,0,0.0,3294,2522,4077,19.2053,True,5.0
+knapsack_n100_uncorrelated.json,100,2524,Backtracking + Branch Ordering,5.000027,18775919,143992,0.035756,0,1.65,4077,2524,4077,0.0,True,5.0
+knapsack_n100_uncorrelated.json,100,2524,Backtracking + Bound-based Pruning,0.317933,124231,123278,0.31479,58561,99.35,4077,2524,4077,0.0,False,5.0
+knapsack_n100_uncorrelated.json,100,2524,Branch and Bound,0.000853,409,291,0.000601,98,100.0,4077,2524,4077,0.0,False,5.0
+knapsack_n100_weakly_correlated.json,100,2491,Original Backtracking,5.000026,19151610,15209708,4.015812,0,0.0,2493,2491,2712,8.0752,True,5.0
+knapsack_n100_weakly_correlated.json,100,2491,Backtracking + Branch Ordering,5.000031,18743223,32640,0.008589,0,2.13,2712,2491,2712,0.0,True,5.0
+knapsack_n100_weakly_correlated.json,100,2491,Backtracking + Bound-based Pruning,0.925422,478296,475595,0.918004,226545,97.5,2712,2490,2712,0.0,False,5.0
+knapsack_n100_weakly_correlated.json,100,2491,Branch and Bound,0.001579,1762,1145,0.000999,222,99.99,2712,2490,2712,0.0,False,5.0
+knapsack_n200_strongly_correlated.json,200,4913,Original Backtracking,5.000084,18966726,273974,0.081234,0,0.0,6033,4913,,,True,5.0
+knapsack_n200_strongly_correlated.json,200,4913,Backtracking + Branch Ordering,5.000043,19357010,39902,0.014191,0,-2.06,6323,4913,,,True,5.0
+knapsack_n200_strongly_correlated.json,200,4913,Backtracking + Bound-based Pruning,5.00004,2489780,827712,1.478872,887242,86.87,6133,4913,,,True,5.0
+knapsack_n200_strongly_correlated.json,200,4913,Branch and Bound,5.00006,7891553,39902,0.022249,32001,58.39,6323,4913,,,True,5.0
+knapsack_n200_uncorrelated.json,200,5190,Original Backtracking,5.000033,19330949,7528146,1.980325,0,0.0,5690,5190,7725,26.343,True,5.0
+knapsack_n200_uncorrelated.json,200,5190,Backtracking + Branch Ordering,5.000049,19981878,507075,0.127931,0,-3.37,7725,5189,7725,0.0,True,5.0
+knapsack_n200_uncorrelated.json,200,5190,Backtracking + Bound-based Pruning,5.000014,1414962,1413906,4.995986,690129,92.68,7577,5188,7725,1.9159,True,5.0
+knapsack_n200_uncorrelated.json,200,5190,Branch and Bound,0.002367,856,504,0.00151,194,100.0,7725,5189,7725,0.0,False,5.0
+knapsack_n200_weakly_correlated.json,200,5052,Original Backtracking,5.000039,19554731,3290510,0.883978,0,0.0,5107,5052,5603,8.8524,True,5.0
+knapsack_n200_weakly_correlated.json,200,5052,Backtracking + Branch Ordering,5.000048,18901421,201,0.000613,0,3.34,5603,5052,5603,0.0,True,5.0
+knapsack_n200_weakly_correlated.json,200,5052,Backtracking + Bound-based Pruning,5.000038,2088332,2087504,4.997497,1002381,89.32,5421,5052,5603,3.2483,True,5.0
+knapsack_n200_weakly_correlated.json,200,5052,Branch and Bound,0.003622,1466,201,0.00137,342,99.99,5603,5052,5603,0.0,False,5.0
+knapsack_n500_strongly_correlated.json,500,12151,Original Backtracking,5.000092,17395593,4352758,1.305083,0,0.0,14861,12151,,,True,5.0
+knapsack_n500_strongly_correlated.json,500,12151,Backtracking + Branch Ordering,5.000101,15945754,423801,0.137121,0,8.33,15711,12151,,,True,5.0
+knapsack_n500_strongly_correlated.json,500,12151,Backtracking + Bound-based Pruning,5.000087,2224146,1479915,3.189118,322005,87.21,14941,12151,,,True,5.0
+knapsack_n500_strongly_correlated.json,500,12151,Branch and Bound,5.000095,7873438,423801,0.274726,5543,54.74,15711,12151,,,True,5.0
+knapsack_n500_uncorrelated.json,500,12285,Original Backtracking,5.000085,17988428,6157579,1.731974,0,0.0,13350,12285,19929,33.0122,True,5.0
+knapsack_n500_uncorrelated.json,500,12285,Backtracking + Branch Ordering,5.000105,15949865,2422,0.002427,0,11.33,19928,12284,19929,0.005,True,5.0
+knapsack_n500_uncorrelated.json,500,12285,Backtracking + Bound-based Pruning,5.000096,1514056,1510546,4.98487,684342,91.58,16015,12285,19929,19.6397,True,5.0
+knapsack_n500_uncorrelated.json,500,12285,Branch and Bound,0.017675,3679,2520,0.007841,717,99.98,19929,12284,19929,0.0,False,5.0
+knapsack_n500_weakly_correlated.json,500,12277,Original Backtracking,5.000085,15201062,228315,0.105338,0,0.0,12283,12277,13599,9.6772,True,5.0
+knapsack_n500_weakly_correlated.json,500,12277,Backtracking + Branch Ordering,5.000102,17517016,2745,0.002548,0,-15.24,13597,12276,13599,0.0147,True,5.0
+knapsack_n500_weakly_correlated.json,500,12277,Backtracking + Bound-based Pruning,5.000084,2426265,2423077,4.992425,742041,84.04,12523,12277,13599,7.9123,True,5.0
+knapsack_n500_weakly_correlated.json,500,12277,Branch and Bound,1.53841,1809696,3681,0.007174,762051,88.09,13599,12277,13599,0.0,False,5.0
