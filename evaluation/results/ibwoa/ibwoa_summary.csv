@@ -1,0 +1,148 @@
+﻿dataset,type,n_items,algorithm,runs,ref_value,ref_source,best_value,mean_value,std_value,worst_value,mean_time,mean_work,mean_gap,best_gap,optimal_rate,timeouts,all_feasible,mean_last_improve
+knapsack_n15_strongly_correlated,strongly_correlated,15,Branch and Bound (tham chiếu),1,466,backtracking,466,466.0,0.0,466,0.00013418499997897015,148.0,0.0,0.0,1.0,0,True,
+knapsack_n15_strongly_correlated,strongly_correlated,15,Binary WOA,20,466,backtracking,466,464.65,1.4244112357114604,460,0.16768581900000754,3030.0,0.28969957081545067,0.0,0.35,0,True,13.35
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-1 V-shaped,20,466,backtracking,466,464.35,1.4608937423083688,460,0.05600938120000194,3030.0,0.35407725321888417,0.0,0.3,0,True,34.25
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-2 Two-stage Repair,20,466,backtracking,466,465.9,0.4472135954999603,464,0.07637964405000446,3030.0,0.02145922746781116,0.0,0.95,0,True,12.9
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-3 Nonlinear + Mutation,20,466,backtracking,466,465.35,0.9333020044867338,464,0.07480177099999707,3030.0,0.13948497854077252,0.0,0.65,0,True,24.55
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-4 Combined,20,466,backtracking,466,466.0,0.0,466,0.07515708029999643,3030.0,0.0,0.0,1.0,0,True,1.7
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-5 Repair + Nonlinear,20,466,backtracking,466,466.0,0.0,466,0.08067679495000561,3030.0,0.0,0.0,1.0,0,True,4.45
+knapsack_n15_uncorrelated,uncorrelated,15,Branch and Bound (tham chiếu),1,579,backtracking,579,579.0,0.0,579,7.528899999442729e-05,58.0,0.0,0.0,1.0,0,True,
+knapsack_n15_uncorrelated,uncorrelated,15,Binary WOA,20,579,backtracking,579,579.0,0.0,579,0.1775763029000018,3030.0,0.0,0.0,1.0,0,True,11.8
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-1 V-shaped,20,579,backtracking,579,578.6,1.7888543819998302,571,0.05492709914999239,3030.0,0.0690846286701209,0.0,0.95,0,True,18.9
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-2 Two-stage Repair,20,579,backtracking,579,578.6,1.7888543819998235,571,0.07984732285000291,3030.0,0.0690846286701209,0.0,0.95,0,True,5.5
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-3 Nonlinear + Mutation,20,579,backtracking,579,579.0,0.0,579,0.07520090549999452,3030.0,0.0,0.0,1.0,0,True,2.2
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-4 Combined,20,579,backtracking,579,579.0,0.0,579,0.08075661805000607,3030.0,0.0,0.0,1.0,0,True,3.0
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-5 Repair + Nonlinear,20,579,backtracking,579,579.0,0.0,579,0.0820461042000062,3030.0,0.0,0.0,1.0,0,True,1.75
+knapsack_n15_weakly_correlated,weakly_correlated,15,Branch and Bound (tham chiếu),1,500,backtracking,500,500.0,0.0,500,0.00019305900002564158,373.0,0.0,0.0,1.0,0,True,
+knapsack_n15_weakly_correlated,weakly_correlated,15,Binary WOA,20,500,backtracking,500,497.9,2.789076436460841,493,0.16410790405000455,3030.0,0.42000000000000004,0.0,0.6,0,True,18.8
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-1 V-shaped,20,500,backtracking,500,500.0,0.0,500,0.05227273815000046,3030.0,0.0,0.0,1.0,0,True,25.3
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-2 Two-stage Repair,20,500,backtracking,500,498.5,2.1398475105532677,494,0.07616615900001023,3030.0,0.3,0.0,0.65,0,True,15.9
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-3 Nonlinear + Mutation,20,500,backtracking,500,499.7,0.9233805168766462,497,0.07529870675000154,3030.0,0.06,0.0,0.9,0,True,8.75
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-4 Combined,20,500,backtracking,500,500.0,0.0,500,0.07410556409999458,3030.0,0.0,0.0,1.0,0,True,9.8
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-5 Repair + Nonlinear,20,500,backtracking,500,499.2,1.6415653633362566,496,0.08937113330000272,3030.0,0.16,0.0,0.8,0,True,10.0
+knapsack_n25_strongly_correlated,strongly_correlated,25,Branch and Bound (tham chiếu),1,737,backtracking,737,737.0,0.0,737,0.0002856230000247706,483.0,0.0,0.0,1.0,0,True,
+knapsack_n25_strongly_correlated,strongly_correlated,25,Binary WOA,20,737,backtracking,737,736.45,1.637552731171819,730,0.20371652404999735,3030.0,0.07462686567164178,0.0,0.85,0,True,12.95
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-1 V-shaped,20,737,backtracking,736,721.95,5.586402665118417,712,0.06256415225000182,3030.0,2.0420624151967433,0.13568521031207598,0.0,0,True,44.05
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-2 Two-stage Repair,20,737,backtracking,737,736.8,0.5231483637806156,735,0.08625142115000414,3030.0,0.027137042062415195,0.0,0.85,0,True,10.85
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-3 Nonlinear + Mutation,20,737,backtracking,737,737.0,0.0,737,0.08689402479999445,3030.0,0.0,0.0,1.0,0,True,3.35
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-4 Combined,20,737,backtracking,737,737.0,0.0,737,0.07735495424999214,3030.0,0.0,0.0,1.0,0,True,17.45
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-5 Repair + Nonlinear,20,737,backtracking,737,737.0,0.0,737,0.09622356974999775,3030.0,0.0,0.0,1.0,0,True,3.1
+knapsack_n25_uncorrelated,uncorrelated,25,Branch and Bound (tham chiếu),1,1137,backtracking,1137,1137.0,0.0,1137,0.00011522900001637026,92.0,0.0,0.0,1.0,0,True,
+knapsack_n25_uncorrelated,uncorrelated,25,Binary WOA,20,1137,backtracking,1137,1126.65,7.8356472879432815,1120,0.2239934507499953,3030.0,0.9102902374670185,0.0,0.35,0,True,30.25
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-1 V-shaped,20,1137,backtracking,1137,1092.55,25.092408162000293,1051,0.0606645975000049,3030.0,3.9094107299912046,0.0,0.05,0,True,33.7
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-2 Two-stage Repair,20,1137,backtracking,1137,1127.75,8.595439427241006,1120,0.09379872910000131,3030.0,0.8135444151275285,0.0,0.45,0,True,13.7
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-3 Nonlinear + Mutation,20,1137,backtracking,1137,1136.25,3.35410196624969,1122,0.08001774395000041,3030.0,0.06596306068601583,0.0,0.95,0,True,20.25
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-4 Combined,20,1137,backtracking,1137,1136.25,3.354101966249676,1122,0.08940396399999315,3030.0,0.06596306068601583,0.0,0.95,0,True,32.55
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-5 Repair + Nonlinear,20,1137,backtracking,1137,1136.25,3.35410196624969,1122,0.11040716589999704,3030.0,0.06596306068601583,0.0,0.95,0,True,17.05
+knapsack_n25_weakly_correlated,weakly_correlated,25,Branch and Bound (tham chiếu),1,717,backtracking,717,717.0,0.0,717,0.00011569899999130939,45.0,0.0,0.0,1.0,0,True,
+knapsack_n25_weakly_correlated,weakly_correlated,25,Binary WOA,20,717,backtracking,717,717.0,0.0,717,0.25410141414999715,3030.0,0.0,0.0,1.0,0,True,1.1
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-1 V-shaped,20,717,backtracking,717,708.75,5.230225918437426,698,0.05674118519998785,3030.0,1.1506276150627615,0.0,0.2,0,True,48.0
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-2 Two-stage Repair,20,717,backtracking,717,717.0,0.0,717,0.094486038550005,3030.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-3 Nonlinear + Mutation,20,717,backtracking,717,717.0,0.0,717,0.0910118744499954,3030.0,0.0,0.0,1.0,0,True,1.05
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-4 Combined,20,717,backtracking,717,717.0,0.0,717,0.08942220770000517,3030.0,0.0,0.0,1.0,0,True,4.55
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-5 Repair + Nonlinear,20,717,backtracking,717,717.0,0.0,717,0.10008744044999389,3030.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n35_strongly_correlated,strongly_correlated,35,Branch and Bound (tham chiếu),1,1011,backtracking,1011,1011.0,0.0,1011,0.00563934199999494,14400.0,0.0,0.0,1.0,0,True,
+knapsack_n35_strongly_correlated,strongly_correlated,35,Binary WOA,20,1011,backtracking,1011,1010.9,0.4472135954999626,1009,0.24317090210000175,3030.0,0.009891196834817012,0.0,0.95,0,True,13.85
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-1 V-shaped,20,1011,backtracking,998,988.3,4.646447426175205,978,0.052833898149998504,3030.0,2.245301681503462,1.2858555885262115,0.0,0,True,50.6
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-2 Two-stage Repair,20,1011,backtracking,1011,1010.95,0.22360679775000022,1010,0.09391668410000306,3030.0,0.004945598417408506,0.0,0.95,0,True,7.9
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-3 Nonlinear + Mutation,20,1011,backtracking,1011,1011.0,0.0,1011,0.08246965449999948,3030.0,0.0,0.0,1.0,0,True,4.0
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-4 Combined,20,1011,backtracking,1011,1011.0,0.0,1011,0.10503070090000506,3030.0,0.0,0.0,1.0,0,True,12.55
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-5 Repair + Nonlinear,20,1011,backtracking,1011,1011.0,0.0,1011,0.10382182934999662,3030.0,0.0,0.0,1.0,0,True,5.55
+knapsack_n35_uncorrelated,uncorrelated,35,Branch and Bound (tham chiếu),1,1328,backtracking,1328,1328.0,0.0,1328,0.0001357790000042769,81.0,0.0,0.0,1.0,0,True,
+knapsack_n35_uncorrelated,uncorrelated,35,Binary WOA,20,1328,backtracking,1328,1328.0,0.0,1328,0.2682362379500063,3030.0,0.0,0.0,1.0,0,True,1.05
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-1 V-shaped,20,1328,backtracking,1283,1250.15,17.649437146236323,1215,0.06126453480000578,3030.0,5.862198795180722,3.38855421686747,0.0,0,True,44.8
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-2 Two-stage Repair,20,1328,backtracking,1328,1328.0,0.0,1328,0.09918717795000873,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-3 Nonlinear + Mutation,20,1328,backtracking,1328,1328.0,0.0,1328,0.0863306743499976,3030.0,0.0,0.0,1.0,0,True,1.2
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-4 Combined,20,1328,backtracking,1328,1328.0,0.0,1328,0.10545123960000354,3030.0,0.0,0.0,1.0,0,True,21.4
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-5 Repair + Nonlinear,20,1328,backtracking,1328,1328.0,0.0,1328,0.10565672575000065,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n35_weakly_correlated,weakly_correlated,35,Branch and Bound (tham chiếu),1,938,backtracking,938,938.0,0.0,938,0.000530833999960123,340.0,0.0,0.0,1.0,0,True,
+knapsack_n35_weakly_correlated,weakly_correlated,35,Binary WOA,20,938,backtracking,938,936.95,2.704285098641917,929,0.34534691834999764,3030.0,0.11194029850746268,0.0,0.85,0,True,15.05
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-1 V-shaped,20,938,backtracking,938,928.55,4.817457289571139,920,0.06952830499999721,3030.0,1.007462686567164,0.0,0.1,0,True,37.3
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-2 Two-stage Repair,20,938,backtracking,938,937.65,0.7451598203705939,936,0.12351208030000863,3030.0,0.03731343283582089,0.0,0.8,0,True,5.35
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-3 Nonlinear + Mutation,20,938,backtracking,938,938.0,0.0,938,0.09051336399999457,3030.0,0.0,0.0,1.0,0,True,8.7
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-4 Combined,20,938,backtracking,938,937.7,0.7326950970650445,936,0.08937625035000565,3030.0,0.03198294243070362,0.0,0.85,0,True,36.2
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-5 Repair + Nonlinear,20,938,backtracking,938,938.0,0.0,938,0.10634944199999836,3030.0,0.0,0.0,1.0,0,True,3.7
+knapsack_n50_strongly_correlated,strongly_correlated,50,Branch and Bound (tham chiếu),1,1713,backtracking,1713,1713.0,0.0,1713,0.0050079999999752545,12838.0,0.0,0.0,1.0,0,True,
+knapsack_n50_strongly_correlated,strongly_correlated,50,Binary WOA,20,1713,backtracking,1713,1712.35,0.9333020044867482,1709,0.34554933710000457,3030.0,0.03794512551079977,0.0,0.5,0,True,19.5
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-1 V-shaped,20,1713,backtracking,1693,1672.35,8.008383764925078,1660,0.05580531390000374,3030.0,2.373029772329247,1.1675423234092235,0.0,0,True,41.0
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-2 Two-stage Repair,20,1713,backtracking,1713,1713.0,0.0,1713,0.1338928690499955,3030.0,0.0,0.0,1.0,0,True,12.9
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-3 Nonlinear + Mutation,20,1713,backtracking,1713,1712.95,0.22360679774999836,1712,0.09200042524999788,3030.0,0.002918855808523059,0.0,0.95,0,True,29.1
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-4 Combined,20,1713,backtracking,1713,1712.5,0.7608859102526977,1711,0.1020723243500015,3030.0,0.029188558085230586,0.0,0.65,0,True,62.95
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-5 Repair + Nonlinear,20,1713,backtracking,1713,1713.0,0.0,1713,0.12084883050000031,3030.0,0.0,0.0,1.0,0,True,4.5
+knapsack_n50_uncorrelated,uncorrelated,50,Branch and Bound (tham chiếu),1,2183,backtracking,2183,2183.0,0.0,2183,0.0002526470000248082,205.0,0.0,0.0,1.0,0,True,
+knapsack_n50_uncorrelated,uncorrelated,50,Binary WOA,20,2183,backtracking,2183,2176.8,3.3023117899276233,2175,0.34558088825000083,3030.0,0.28401282638570774,0.0,0.2,0,True,34.1
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-1 V-shaped,20,2183,backtracking,2036,1944.1,43.160532653656745,1887,0.05945654579999484,3030.0,10.943655519926706,6.73385249656436,0.0,0,True,33.3
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-2 Two-stage Repair,20,2183,backtracking,2183,2182.1,1.0208355710680217,2181,0.1026987949500068,3030.0,0.04122766834631241,0.0,0.55,0,True,10.25
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-3 Nonlinear + Mutation,20,2183,backtracking,2183,2179.55,3.9400106866005653,2175,0.09068090470000811,3030.0,0.15803939532753092,0.0,0.55,0,True,27.05
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-4 Combined,20,2183,backtracking,2183,2177.8,3.5333002315563093,2170,0.09401177274999668,3030.0,0.23820430600091616,0.0,0.05,0,True,73.35
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-5 Repair + Nonlinear,20,2183,backtracking,2183,2182.4,0.9403246919632265,2181,0.11383457550000173,3030.0,0.027485112230874943,0.0,0.7,0,True,22.45
+knapsack_n50_weakly_correlated,weakly_correlated,50,Branch and Bound (tham chiếu),1,1404,backtracking,1404,1404.0,0.0,1404,0.00027847699999483666,360.0,0.0,0.0,1.0,0,True,
+knapsack_n50_weakly_correlated,weakly_correlated,50,Binary WOA,20,1404,backtracking,1404,1402.3,3.510885328442611,1392,0.40120429464999463,3030.0,0.12108262108262109,0.0,0.75,0,True,23.35
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-1 V-shaped,20,1404,backtracking,1393,1361.75,12.294093575457497,1345,0.05953838090001114,3030.0,3.009259259259259,0.7834757834757835,0.0,0,True,17.05
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-2 Two-stage Repair,20,1404,backtracking,1404,1404.0,0.0,1404,0.11161707060000481,3030.0,0.0,0.0,1.0,0,True,10.05
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-3 Nonlinear + Mutation,20,1404,backtracking,1404,1404.0,0.0,1404,0.09350539479999612,3030.0,0.0,0.0,1.0,0,True,7.0
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-4 Combined,20,1404,backtracking,1404,1396.4,5.816491979481119,1382,0.10565639120000014,3030.0,0.5413105413105412,0.0,0.1,0,True,56.35
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-5 Repair + Nonlinear,20,1404,backtracking,1404,1404.0,0.0,1404,0.12558826925000233,3030.0,0.0,0.0,1.0,0,True,5.05
+knapsack_n100_strongly_correlated,strongly_correlated,100,Branch and Bound (tham chiếu),1,3079,backtracking,3079,3079.0,0.0,3079,0.0016425700000013421,2966.0,0.0,0.0,1.0,0,True,
+knapsack_n100_strongly_correlated,strongly_correlated,100,Binary WOA,20,3079,backtracking,3079,3077.2,2.0925934551224104,3069,0.49403514944999644,3030.0,0.058460539136083144,0.0,0.2,0,True,35.8
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-1 V-shaped,20,3079,backtracking,2979,2946.65,17.309185270741118,2917,0.05946414860000573,3030.0,4.298473530367002,3.2478077297823966,0.0,0,True,13.15
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-2 Two-stage Repair,20,3079,backtracking,3079,3078.8,0.6155870112510662,3077,0.13319561184999315,3030.0,0.006495615459564794,0.0,0.9,0,True,15.0
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-3 Nonlinear + Mutation,20,3079,backtracking,3079,3077.9,0.9119095061290258,3077,0.08596753040000067,3030.0,0.03572588502760636,0.0,0.35,0,True,32.25
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-4 Combined,20,3079,backtracking,3068,3057.65,5.39273390288898,3049,0.11638854914999683,3030.0,0.6934069503085418,0.3572588502760637,0.0,0,True,78.05
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-5 Repair + Nonlinear,20,3079,backtracking,3079,3078.9,0.44721359549996387,3077,0.1603101906500058,3030.0,0.003247807729782397,0.0,0.95,0,True,7.6
+knapsack_n100_uncorrelated,uncorrelated,100,Branch and Bound (tham chiếu),1,4077,backtracking,4077,4077.0,0.0,4077,0.0006318970000052104,409.0,0.0,0.0,1.0,0,True,
+knapsack_n100_uncorrelated,uncorrelated,100,Binary WOA,20,4077,backtracking,4075,4074.6,1.2311740225022756,4071,0.5435556232499976,3030.0,0.05886681383370125,0.04905567819475104,0.0,0,True,23.6
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-1 V-shaped,20,4077,backtracking,3620,3427.05,87.77931359230854,3274,0.059867443999988265,3030.0,15.94186902133922,11.209222467500615,0.0,0,True,13.7
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-2 Two-stage Repair,20,4077,backtracking,4075,4075.0,0.0,4075,0.15555921105000436,3030.0,0.04905567819475104,0.04905567819475104,0.0,0,True,21.1
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-3 Nonlinear + Mutation,20,4077,backtracking,4075,4074.75,1.1180339887498876,4070,0.10296830880000699,3030.0,0.05518763796909491,0.04905567819475104,0.0,0,True,14.85
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-4 Combined,20,4077,backtracking,4042,3942.9,51.715720912249516,3869,0.1366445881000004,3030.0,3.2891832229580573,0.8584743684081433,0.0,0,True,67.55
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-5 Repair + Nonlinear,20,4077,backtracking,4075,4075.0,0.0,4075,0.16406361304999847,3030.0,0.04905567819475104,0.04905567819475104,0.0,0,True,7.8
+knapsack_n100_weakly_correlated,weakly_correlated,100,Branch and Bound (tham chiếu),1,2712,backtracking,2712,2712.0,0.0,2712,0.0012186000000156127,1762.0,0.0,0.0,1.0,0,True,
+knapsack_n100_weakly_correlated,weakly_correlated,100,Binary WOA,20,2712,backtracking,2712,2708.65,2.300457620378685,2705,0.7440912383499978,3030.0,0.12352507374631268,0.0,0.1,0,True,40.85
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-1 V-shaped,20,2712,backtracking,2660,2625.7,14.94586723373467,2605,0.059580815300012094,3030.0,3.1821533923303837,1.9174041297935103,0.0,0,True,23.25
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-2 Two-stage Repair,20,2712,backtracking,2712,2711.75,0.44426165831922054,2711,0.1652574285500009,3030.0,0.009218289085545723,0.0,0.75,0,True,32.05
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-3 Nonlinear + Mutation,20,2712,backtracking,2712,2709.65,1.0894228312566177,2708,0.11415953580001884,3030.0,0.0866519174041298,0.0,0.05,0,True,39.55
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-4 Combined,20,2712,backtracking,2704,2682.55,10.246822357250679,2667,0.13044203670000912,3030.0,1.0859144542772863,0.2949852507374631,0.0,0,True,69.35
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-5 Repair + Nonlinear,20,2712,backtracking,2712,2711.8,0.41039134083403545,2711,0.1581957822500101,3030.0,0.007374631268436578,0.0,0.8,0,True,9.9
+knapsack_n200_strongly_correlated,strongly_correlated,200,Branch and Bound (tham chiếu),1,6323,dp_reference,6323,6323.0,0.0,6323,30.000060572999928,81272653.0,0.0,0.0,1.0,1,True,
+knapsack_n200_strongly_correlated,strongly_correlated,200,Binary WOA,20,6323,dp_reference,6323,6323.0,0.0,6323,0.9453901644499922,3030.0,0.0,0.0,1.0,0,True,10.25
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-1 V-shaped,20,6323,dp_reference,6126,6065.7,30.781231465396502,6023,0.06771308064998607,3030.0,4.06927091570457,3.1156096789498653,0.0,0,True,10.7
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-2 Two-stage Repair,20,6323,dp_reference,6323,6323.0,0.0,6323,0.23574370405000308,3030.0,0.0,0.0,1.0,0,True,7.5
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-3 Nonlinear + Mutation,20,6323,dp_reference,6323,6323.0,0.0,6323,0.12255713714999956,3030.0,0.0,0.0,1.0,0,True,5.45
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-4 Combined,20,6323,dp_reference,6290,6270.15,8.099870044441607,6257,0.19289520915000935,3030.0,0.8358374189467025,0.5219041594179977,0.0,0,True,61.7
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-5 Repair + Nonlinear,20,6323,dp_reference,6323,6323.0,0.0,6323,0.2375754024999992,3030.0,0.0,0.0,1.0,0,True,7.5
+knapsack_n200_uncorrelated,uncorrelated,200,Branch and Bound (tham chiếu),1,7725,backtracking,7725,7725.0,0.0,7725,0.0016134069999225176,856.0,0.0,0.0,1.0,0,True,
+knapsack_n200_uncorrelated,uncorrelated,200,Binary WOA,20,7725,backtracking,7722,7721.85,0.6708203932499585,7719,1.1002302513000017,3030.0,0.040776699029126215,0.03883495145631068,0.0,0,True,20.35
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-1 V-shaped,20,7725,backtracking,6600,6160.8,196.9604822774035,5938,0.06146994454999231,3030.0,20.24854368932039,14.563106796116504,0.0,0,True,5.9
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-2 Two-stage Repair,20,7725,backtracking,7725,7724.5,0.512989176042594,7724,0.2221635582499971,3030.0,0.006472491909385113,0.0,0.5,0,True,11.05
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-3 Nonlinear + Mutation,20,7725,backtracking,7722,7722.0,0.0,7722,0.13150167265000617,3030.0,0.03883495145631068,0.03883495145631068,0.0,0,True,14.2
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-4 Combined,20,7725,backtracking,7453,7112.45,121.33619020157023,6937,0.1745993217499972,3030.0,7.929449838187702,3.521035598705501,0.0,0,True,47.6
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-5 Repair + Nonlinear,20,7725,backtracking,7725,7724.7,0.47016234598162837,7724,0.25276562064998986,3030.0,0.003883495145631068,0.0,0.7,0,True,12.65
+knapsack_n200_weakly_correlated,weakly_correlated,200,Branch and Bound (tham chiếu),1,5603,backtracking,5603,5603.0,0.0,5603,0.002009378999900946,1466.0,0.0,0.0,1.0,0,True,
+knapsack_n200_weakly_correlated,weakly_correlated,200,Binary WOA,20,5603,backtracking,5602,5601.95,0.22360679774998246,5601,1.3391542516500068,3030.0,0.018739960735320364,0.01784758165268606,0.0,0,True,24.7
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-1 V-shaped,20,5603,backtracking,5425,5368.65,30.810584305773137,5318,0.06498051214999805,3030.0,4.182580760306978,3.1768695341781186,0.0,0,True,9.45
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-2 Two-stage Repair,20,5603,backtracking,5603,5603.0,0.0,5603,0.248916680699989,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-3 Nonlinear + Mutation,20,5603,backtracking,5602,5602.0,0.0,5602,0.15675140405000434,3030.0,0.01784758165268606,0.01784758165268606,0.0,0,True,15.35
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-4 Combined,20,5603,backtracking,5500,5442.95,27.950096506753738,5391,0.1907991698000046,3030.0,2.856505443512404,1.838300910226664,0.0,0,True,50.55
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-5 Repair + Nonlinear,20,5603,backtracking,5603,5603.0,0.0,5603,0.2516363530999911,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n500_strongly_correlated,strongly_correlated,500,Branch and Bound (tham chiếu),1,15711,dp_reference,15711,15711.0,0.0,15711,30.000113384999963,67275072.0,0.0,0.0,1.0,1,True,
+knapsack_n500_strongly_correlated,strongly_correlated,500,Binary WOA,20,15711,dp_reference,15711,15711.0,0.0,15711,2.1679234553000297,3030.0,0.0,0.0,1.0,0,True,6.05
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-1 V-shaped,20,15711,dp_reference,15189,15056.95,86.29293744352141,14901,0.07345763609999949,3030.0,4.1630068105149265,3.3225128890586215,0.0,0,True,2.15
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-2 Two-stage Repair,20,15711,dp_reference,15711,15711.0,0.0,15711,0.5457224723000025,3030.0,0.0,0.0,1.0,0,True,5.25
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-3 Nonlinear + Mutation,20,15711,dp_reference,15711,15711.0,0.0,15711,0.19627391839999292,3030.0,0.0,0.0,1.0,0,True,5.2
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-4 Combined,20,15711,dp_reference,15564,15474.05,38.12372517281929,15400,0.37929773854999665,3030.0,1.5081789828782382,0.9356501814015659,0.0,0,True,22.4
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-5 Repair + Nonlinear,20,15711,dp_reference,15711,15711.0,0.0,15711,0.5729823328999941,3030.0,0.0,0.0,1.0,0,True,6.7
+knapsack_n500_uncorrelated,uncorrelated,500,Branch and Bound (tham chiếu),1,19929,backtracking,19929,19929.0,0.0,19929,0.011831732000018746,3679.0,0.0,0.0,1.0,0,True,
+knapsack_n500_uncorrelated,uncorrelated,500,Binary WOA,20,19929,backtracking,19929,19926.95,0.825577947482441,19925,2.619844345999991,3030.0,0.010286517135832205,0.0,0.05,0,True,27.95
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-1 V-shaped,20,19929,backtracking,17142,15905.05,546.2456045830626,14910,0.07694069040001636,3030.0,20.19142957499122,13.984645491494806,0.0,0,True,1.35
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-2 Two-stage Repair,20,19929,backtracking,19928,19928.0,0.0,19928,0.5417287127999998,3030.0,0.005017813236991319,0.005017813236991319,0.0,0,True,29.85
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-3 Nonlinear + Mutation,20,19929,backtracking,19927,19926.7,0.7326950970661186,19925,0.23204389754999397,3030.0,0.011540970445080035,0.010035626473982638,0.0,0,True,22.25
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-4 Combined,20,19929,backtracking,18337,17529.15,316.93487210765335,16956,0.37712234089999586,3030.0,12.041999096793617,7.98835867329018,0.0,0,True,33.55
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-5 Repair + Nonlinear,20,19929,backtracking,19929,19928.05,0.2236067977498213,19928,0.5430624625500059,3030.0,0.0047669225751417535,0.0,0.05,0,True,32.85
+knapsack_n500_weakly_correlated,weakly_correlated,500,Branch and Bound (tham chiếu),1,13599,backtracking,13599,13599.0,0.0,13599,1.008483626000043,1809696.0,0.0,0.0,1.0,0,True,
+knapsack_n500_weakly_correlated,weakly_correlated,500,Binary WOA,20,13599,backtracking,13599,13596.85,1.2258187382103434,13595,3.4491173302000107,3030.0,0.01580998602838444,0.0,0.05,0,True,52.5
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-1 V-shaped,20,13599,backtracking,13095,12983.5,80.91158267223761,12848,0.07500621310001065,3030.0,4.52606809324215,3.7061548643282594,0.0,0,True,6.1
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-2 Two-stage Repair,20,13599,backtracking,13599,13598.55,0.8255779474821641,13597,0.5093944260000057,3030.0,0.003309066843150232,0.0,0.75,0,True,14.2
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-3 Nonlinear + Mutation,20,13599,backtracking,13599,13597.1,1.0711528467275981,13595,0.2491022851499963,3030.0,0.013971615559967645,0.0,0.1,0,True,42.4
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-4 Combined,20,13599,backtracking,13318,13095.6,86.82796057055623,12979,0.38584700760000035,3030.0,3.701742775204059,2.066328406500478,0.0,0,True,29.6
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-5 Repair + Nonlinear,20,13599,backtracking,13599,13598.65,0.7451598203706111,13597,0.5422361848499918,3030.0,0.002573718655783514,0.0,0.8,0,True,16.55
