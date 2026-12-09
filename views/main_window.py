@@ -10,16 +10,17 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QComboBox, QFrame, QTextEdit, QTableWidget,
     QTableWidgetItem, QHeaderView, QMessageBox, QStackedWidget, QTabWidget,
     QListWidget, QListWidgetItem, QSpinBox, QCheckBox, QLineEdit,
-    QFileDialog, QAbstractItemView
+    QFileDialog, QAbstractItemView, QSizePolicy, QScrollArea
 )
 
 
 LIGHT_STYLE = """
 QMainWindow, QWidget { background:#F5F8F6; color:#20352A; font-family:'Segoe UI'; font-size:10pt; }
 QFrame#sidebar { background:#183D32; border:0; }
-QLabel#brand { color:white; font-size:17pt; font-weight:700; letter-spacing:1px; }
-QLabel#brandCaption { color:#BBD4C5; font-size:8pt; }
-QLabel#sideSection { color:#9DBEAA; font-size:8pt; font-weight:700; padding-left:8px; }
+QFrame#sidebar QWidget { background:transparent; }
+QLabel#brand { background:transparent; color:white; font-size:17pt; font-weight:700; letter-spacing:1px; }
+QLabel#brandCaption { background:transparent; color:#C7DED0; font-size:8pt; }
+QLabel#sideSection { background:transparent; color:#AFCDBA; font-size:8pt; font-weight:700; padding-left:8px; }
 QPushButton#navButton { color:#DCEAE1; background:transparent; border:0; border-radius:8px; text-align:left; padding:11px 12px; font-weight:600; }
 QPushButton#navButton:hover { background:#285342; }
 QPushButton#navButton:checked { color:#183D32; background:#D9EBDD; }
@@ -78,7 +79,7 @@ class MainWindow(QMainWindow):
     # ---------- common UI helpers ----------
     def _page(self, title, subtitle):
         page = QWidget(); layout = QVBoxLayout(page)
-        layout.setContentsMargins(29, 24, 29, 25); layout.setSpacing(16)
+        layout.setContentsMargins(42, 30, 42, 32); layout.setSpacing(22)
         head = QHBoxLayout(); col = QVBoxLayout()
         t = QLabel(title); t.setObjectName("pageTitle")
         s = QLabel(subtitle); s.setObjectName("pageSubtitle")
@@ -157,19 +158,19 @@ class MainWindow(QMainWindow):
     # ---------- overview ----------
     def _build_overview_page(self):
         page, layout = self._page("Overview", "A consolidated view of datasets, experiments and algorithm performance.")
-        grid = QGridLayout(); self.overview_kpis = {}
+        grid = QGridLayout(); grid.setHorizontalSpacing(14); grid.setVerticalSpacing(14); self.overview_kpis = {}
         for i, (label, key) in enumerate([("Total Datasets", "datasets"), ("Algorithms", "algorithms"),
             ("Experiments", "experiments"), ("Runs Completed", "runs"), ("Best Objective", "best")]):
             card, value = self._kpi(label); self.overview_kpis[key] = value; grid.addWidget(card, 0, i)
         layout.addLayout(grid)
-        coverage = self._surface(); cl = QVBoxLayout(coverage)
+        coverage = self._surface(); cl = QVBoxLayout(coverage); cl.setContentsMargins(17, 15, 17, 15); cl.setSpacing(12)
         h = QLabel("Dataset coverage"); h.setObjectName("sectionTitle"); cl.addWidget(h)
         self.coverage_table = self._table(["Dataset", "Type", "Items", "Algorithms Tested", "Status"]); cl.addWidget(self.coverage_table)
         layout.addWidget(coverage, 1)
-        bottom = QHBoxLayout(); ranking = self._surface(); rl = QVBoxLayout(ranking)
+        bottom = QHBoxLayout(); bottom.setSpacing(20); ranking = self._surface(); rl = QVBoxLayout(ranking); rl.setContentsMargins(17, 15, 17, 15); rl.setSpacing(12)
         rh = QLabel("Best-performing algorithms"); rh.setObjectName("sectionTitle"); rl.addWidget(rh)
         self.ranking_table = self._table(["Algorithm", "Best Value", "Mean Time", "Optimal Rate"]); rl.addWidget(self.ranking_table)
-        actions = QVBoxLayout(); actions.addStretch()
+        actions = QVBoxLayout(); actions.setContentsMargins(4, 8, 4, 8); actions.setSpacing(14); actions.addStretch()
         note = QLabel("Run a benchmark across selected datasets and algorithm variants."); note.setObjectName("muted"); note.setWordWrap(True); actions.addWidget(note)
         self.full_benchmark_button = QPushButton("Run Full Benchmark"); self.full_benchmark_button.setObjectName("primaryButton")
         self.full_benchmark_button.clicked.connect(self.run_full_benchmark_requested.emit); actions.addWidget(self.full_benchmark_button); actions.addStretch()
@@ -179,23 +180,23 @@ class MainWindow(QMainWindow):
     # ---------- algorithms page ----------
     def _build_algorithms_page(self):
         page, layout = self._page("Algorithm Experiments", "Choose a family, variants, dataset and run budget.")
-        config = self._surface(); cl = QVBoxLayout(config); cl.setContentsMargins(16, 13, 16, 13); cl.setSpacing(10)
-        form = QGridLayout()
+        config = self._surface(); cl = QVBoxLayout(config); cl.setContentsMargins(20, 18, 20, 18); cl.setSpacing(15)
+        form = QGridLayout(); form.setHorizontalSpacing(16); form.setVerticalSpacing(10)
         form.addWidget(QLabel("Algorithm family"), 0, 0); form.addWidget(QLabel("Dataset"), 0, 1); form.addWidget(QLabel("Number of runs"), 0, 2)
         self.algorithm_family_combo = QComboBox(); self.algorithm_family_combo.addItems(["Backtracking", "WOA"]); self.algorithm_family_combo.setMinimumHeight(36)
         self.dataset_combo = QComboBox(); self.dataset_combo.setMinimumHeight(36); self.dataset_combo.setMinimumWidth(260)
         self.runs_spin = QSpinBox(); self.runs_spin.setRange(1, 10000); self.runs_spin.setValue(30); self.runs_spin.setMinimumHeight(36)
         form.addWidget(self.algorithm_family_combo, 1, 0); form.addWidget(self.dataset_combo, 1, 1); form.addWidget(self.runs_spin, 1, 2); cl.addLayout(form)
-        middle = QHBoxLayout(); variants_col = QVBoxLayout(); vh = QHBoxLayout()
+        middle = QHBoxLayout(); middle.setSpacing(22); variants_col = QVBoxLayout(); variants_col.setSpacing(10); vh = QHBoxLayout()
         vtitle = QLabel("Algorithm variants"); vtitle.setObjectName("sectionTitle"); vh.addWidget(vtitle); vh.addStretch()
         self.select_all_variants = QCheckBox("Select all"); vh.addWidget(self.select_all_variants); variants_col.addLayout(vh)
         self.variant_list = QListWidget(); self.variant_list.setMaximumHeight(142); self.variant_list.setMinimumWidth(340); variants_col.addWidget(self.variant_list)
         middle.addLayout(variants_col, 2)
-        seed_col = QVBoxLayout(); st = QLabel("Random seed"); st.setObjectName("sectionTitle"); seed_col.addWidget(st)
+        seed_col = QVBoxLayout(); seed_col.setSpacing(10); st = QLabel("Random seed"); st.setObjectName("sectionTitle"); seed_col.addWidget(st)
         seed_note = QLabel("A base seed is incremented for independent runs to support reproducibility."); seed_note.setObjectName("muted"); seed_note.setWordWrap(True); seed_col.addWidget(seed_note)
         self.seed_spin = QSpinBox(); self.seed_spin.setRange(0, 2_000_000_000); self.seed_spin.setValue(42); seed_col.addWidget(self.seed_spin); seed_col.addStretch()
         middle.addLayout(seed_col, 1); cl.addLayout(middle)
-        action = QHBoxLayout(); self.status_label = QLabel("Ready for experiment."); self.status_label.setObjectName("muted"); action.addWidget(self.status_label, 1)
+        action = QHBoxLayout(); action.setSpacing(14); self.status_label = QLabel("Ready for experiment."); self.status_label.setObjectName("muted"); self.status_label.setContentsMargins(10, 5, 10, 5); action.addWidget(self.status_label, 1)
         self.run_button = QPushButton("Run Experiment"); self.run_button.setObjectName("primaryButton"); self.run_button.setMinimumHeight(39); action.addWidget(self.run_button); cl.addLayout(action)
         layout.addWidget(config)
         # Legacy aliases required by the current MainController.
@@ -205,29 +206,108 @@ class MainWindow(QMainWindow):
         self.comparison_tab = self._build_comparison_tab(); self.algorithm_history_tab = self._build_algorithm_history_tab()
         self.tabs.addTab(self.results_tab, "Results"); self.tabs.addTab(self.graphs_tab, "Graphs")
         self.tabs.addTab(self.comparison_tab, "Comparison"); self.tabs.addTab(self.algorithm_history_tab, "History")
+        # The entire Algorithms page (header + configuration + tabs) scrolls
+        # as one unit. Individual tab contents do not create nested scrollbars.
         layout.addWidget(self.tabs, 1)
+
         # Legacy names: current controller appends a single run to self.table.
         self.table = self.results_table
-        return page
+
+        page.adjustSize()
+        page.setMinimumHeight(max(page.sizeHint().height(), 900))
+
+        page_scroll = QScrollArea()
+        page_scroll.setObjectName("algorithmsPageScroll")
+        page_scroll.setWidgetResizable(True)
+        page_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        page_scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        page_scroll.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+        page_scroll.setWidget(page)
+        return page_scroll
 
     def _build_results_tab(self):
-        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(13, 14, 13, 13); layout.setSpacing(9)
-        grid = QGridLayout(); self.kpi_labels = {}; self.woa_kpi_labels = self.kpi_labels
-        for i, (label, key) in enumerate([("Best Value", "best_value"), ("Mean Value", "mean_value"),
-            ("Worst Value", "worst_value"), ("Std. Deviation", "std_value"), ("Mean Time", "mean_time"),
-            ("Optimal Rate", "optimal_rate"), ("Feasibility Rate", "feasibility_rate")]):
-            card, value = self._kpi(label); self.kpi_labels[key] = value; grid.addWidget(card, 0, i)
-        layout.addLayout(grid)
-        title = QLabel("Individual run results"); title.setObjectName("sectionTitle"); layout.addWidget(title)
-        self.results_table = self._table(["Run", "Algorithm", "Best Value", "Weight", "Time (s)", "Seed", "Status"]); layout.addWidget(self.results_table, 3)
-        detail_title = QLabel("Selected run details"); detail_title.setObjectName("sectionTitle"); layout.addWidget(detail_title)
-        self.details = QTextEdit(); self.details.setReadOnly(True); self.details.setMaximumHeight(125)
-        self.details.setPlaceholderText("Select a run to inspect selected items, solution vector, best position, seed and optimality gap.")
-        self.woa_details = self.details; layout.addWidget(self.details, 1)
-        return tab
+        """Results content; vertical scrolling is handled by the whole Algorithms page."""
+        content = QWidget()
+        content.setMinimumHeight(545)
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(20, 18, 20, 20)
+        layout.setSpacing(13)
+
+        # KPI summary: seven evenly sized cards in one row.
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 0, 0, 2)
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(10)
+        self.kpi_labels = {}
+        self.woa_kpi_labels = self.kpi_labels
+
+        kpi_items = [
+            ("Best Value", "best_value"),
+            ("Mean Value", "mean_value"),
+            ("Worst Value", "worst_value"),
+            ("Std. Deviation", "std_value"),
+            ("Mean Time", "mean_time"),
+            ("Optimal Rate", "optimal_rate"),
+            ("Feasibility Rate", "feasibility_rate"),
+        ]
+        for column, (label, key) in enumerate(kpi_items):
+            card, value = self._kpi(label)
+            card.setMinimumHeight(88)
+            card.setSizePolicy(
+                QSizePolicy.Policy.Expanding,
+                QSizePolicy.Policy.Fixed,
+            )
+            self.kpi_labels[key] = value
+            grid.addWidget(card, 0, column)
+            grid.setColumnStretch(column, 1)
+        grid.setRowMinimumHeight(0, 88)
+        layout.addLayout(grid, 0)
+
+        title = QLabel("Individual run results")
+        title.setObjectName("sectionTitle")
+        layout.addWidget(title, 0)
+
+        self.results_table = self._table([
+            "Run", "Algorithm", "Best Value", "Weight",
+            "Time (s)", "Seed", "Status"
+        ])
+        self.results_table.setMinimumHeight(210)
+        self.results_table.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed,
+        )
+        layout.addWidget(self.results_table, 0)
+
+        detail_title = QLabel("Selected run details")
+        detail_title.setObjectName("sectionTitle")
+        layout.addWidget(detail_title, 0)
+
+        self.details = QTextEdit()
+        self.details.setReadOnly(True)
+        self.details.setMinimumHeight(112)
+        self.details.setMaximumHeight(145)
+        self.details.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed,
+        )
+        self.details.setPlaceholderText(
+            "Select a run to inspect selected items, solution vector, "
+            "best position, seed and optimality gap."
+        )
+        self.woa_details = self.details
+        layout.addWidget(self.details, 0)
+
+        # Keep remaining vertical room below the details instead of compressing
+        # the KPI/table/details sections into one another.
+        layout.addStretch(1)
+        return content
 
     def _build_graphs_tab(self):
-        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(16, 16, 16, 16)
+        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(20, 20, 20, 20); layout.setSpacing(14)
         title = QLabel("Experiment graphs"); title.setObjectName("sectionTitle"); layout.addWidget(title)
         self.graph_filter_combo = QComboBox(); self.graph_filter_combo.addItems(["All selected algorithms", "Current algorithm"]); layout.addWidget(self.graph_filter_combo)
         self.graph_placeholder = QLabel("Planned visualizations\n\nConvergence Curve · Box Plot · Execution Time vs Best Value · Performance Comparison")
@@ -245,7 +325,7 @@ class MainWindow(QMainWindow):
         return tab
 
     def _build_algorithm_history_tab(self):
-        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(13, 14, 13, 13)
+        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(19, 18, 19, 18); layout.setSpacing(14)
         title = QLabel("Experiment history"); title.setObjectName("sectionTitle"); layout.addWidget(title)
         self.algorithm_history_table = self._table(["Experiment ID", "Algorithm", "Dataset", "Runs", "Date", "Status"]); layout.addWidget(self.algorithm_history_table, 1)
         return tab
@@ -253,7 +333,7 @@ class MainWindow(QMainWindow):
     # ---------- other workspace pages ----------
     def _build_datasets_page(self):
         page, layout = self._page("Datasets", "Browse, inspect and validate input datasets.")
-        tools = QHBoxLayout(); self.dataset_search = QLineEdit(); self.dataset_search.setPlaceholderText("Search dataset..."); tools.addWidget(self.dataset_search, 1)
+        tools = QHBoxLayout(); tools.setSpacing(12); self.dataset_search = QLineEdit(); self.dataset_search.setPlaceholderText("Search dataset..."); tools.addWidget(self.dataset_search, 1)
         self.import_dataset_button = QPushButton("Import Dataset"); self.preview_dataset_button = QPushButton("Preview"); self.validate_dataset_button = QPushButton("Validate")
         tools.addWidget(self.import_dataset_button); tools.addWidget(self.preview_dataset_button); tools.addWidget(self.validate_dataset_button); layout.addLayout(tools)
         self.datasets_table = self._table(["Dataset", "Type", "Items", "Capacity", "Reference", "Status"]); layout.addWidget(self.datasets_table, 1)
