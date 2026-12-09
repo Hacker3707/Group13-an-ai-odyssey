@@ -268,5 +268,7 @@ class BinaryCoeffVectorWOASolver(BaseSolver):
                 "evaluations": evaluations,
                 "timed_out": timed_out,
                 "timeout_limit": timeout,
+                "best_solution": best_selection.astype(int).tolist(),
+                "best_position": best_position.tolist(),
             },
         )
