@@ -1,0 +1,13 @@
+﻿baseline,algorithm,pairs,win,tie,loss,mean_value_gain
+Binary WOA,Coeff Vector WOA (Hà),420,84,262,74,0.23809523809523808
+Binary WOA,IBWOA-5 Repair + Nonlinear,420,182,230,8,1.6166666666666667
+Binary WOA,IBWOA-6 Restart,420,181,235,4,1.5595238095238095
+Binary WOA,IBWOA-7 Local Search,420,200,212,8,1.7547619047619047
+Binary WOA,IBWOA-8 Vector Coefficients,420,174,230,16,1.4023809523809523
+Binary WOA,IBWOA-9 Restart + Local Search,420,204,213,3,1.792857142857143
+IBWOA-5 Repair + Nonlinear,Binary WOA,420,8,230,182,-1.6166666666666667
+IBWOA-5 Repair + Nonlinear,Coeff Vector WOA (Hà),420,9,239,172,-1.3785714285714286
+IBWOA-5 Repair + Nonlinear,IBWOA-6 Restart,420,16,394,10,-0.05714285714285714
+IBWOA-5 Repair + Nonlinear,IBWOA-7 Local Search,420,47,360,13,0.1380952380952381
+IBWOA-5 Repair + Nonlinear,IBWOA-8 Vector Coefficients,420,13,367,40,-0.21428571428571427
+IBWOA-5 Repair + Nonlinear,IBWOA-9 Restart + Local Search,420,55,353,12,0.1761904761904762
