@@ -20,6 +20,17 @@ bật/tắt độc lập ba cơ chế cải tiến để thực nghiệm xem cơ
                          khám phá, kèm đột biến lật bit với xác suất mutation_rate
                          (mặc định 1/n) giống toán tử đột biến của giải thuật di truyền.
 
+Ba cơ chế bổ sung (đề xuất thêm sau thực nghiệm #26, thử trên nền IBWOA-5):
+
+    4. restart_after   : khởi tạo lại ngẫu nhiên một nửa đàn khi lời giải tốt nhất đứng yên
+                         restart_after vòng liên tiếp, để đàn lấy lại độ đa dạng.
+    5. local_search    : leo đồi (hill climbing) trên lời giải tốt nhất mỗi khi nó đổi:
+                         thử đổi 1 vật đang chọn lấy 1 vật chưa chọn (swap 1-1) sao cho
+                         tổng giá trị tăng mà vẫn vừa túi, lặp tới khi không còn bước tốt hơn.
+    6. vector_coefficients: A và C là vector (mỗi chiều một giá trị ngẫu nhiên) thay vì số,
+                         mỗi chiều tự chọn vây mồi hay khám phá theo |A_j| < 1
+                         (ý tưởng của algorithms/ibwoa_vectorAC.py).
+
 Bốn biến thể theo issue #26 được tạo sẵn bằng build_ibwoa_variants():
     IBWOA-1: chỉ V-shaped transfer function
     IBWOA-2: chỉ two-stage repair
@@ -55,6 +66,11 @@ class ImprovedBinaryWOASolver(BaseSolver):
         two_stage_repair: bool = False,
         nonlinear_mutation: bool = False,
         mutation_rate: Optional[float] = None,
+        restart_after: Optional[int] = None,
+        restart_fraction: float = 0.5,
+        local_search: bool = False,
+        local_search_passes: int = 20,
+        vector_coefficients: bool = False,
         name: Optional[str] = None,
     ):
         if population_size < 2:
@@ -65,6 +81,12 @@ class ImprovedBinaryWOASolver(BaseSolver):
             raise ValueError("b must be positive.")
         if mutation_rate is not None and not 0.0 <= mutation_rate <= 1.0:
             raise ValueError("mutation_rate must be between 0 and 1.")
+        if restart_after is not None and restart_after < 1:
+            raise ValueError("restart_after must be at least 1.")
+        if not 0.0 < restart_fraction <= 1.0:
+            raise ValueError("restart_fraction must be in (0, 1].")
+        if local_search_passes < 1:
+            raise ValueError("local_search_passes must be at least 1.")
 
         self.population_size = population_size
         self.max_iterations = max_iterations
@@ -74,6 +96,11 @@ class ImprovedBinaryWOASolver(BaseSolver):
         self.two_stage_repair = two_stage_repair
         self.nonlinear_mutation = nonlinear_mutation
         self.mutation_rate = mutation_rate
+        self.restart_after = restart_after
+        self.restart_fraction = restart_fraction
+        self.local_search = local_search
+        self.local_search_passes = local_search_passes
+        self.vector_coefficients = vector_coefficients
         self.name = name or self._default_name()
 
     # ------------------------------------------------------------------
@@ -88,6 +115,12 @@ class ImprovedBinaryWOASolver(BaseSolver):
             parts.append("Two-stage Repair")
         if self.nonlinear_mutation:
             parts.append("Nonlinear + Mutation")
+        if self.restart_after:
+            parts.append("Restart")
+        if self.local_search:
+            parts.append("Local Search")
+        if self.vector_coefficients:
+            parts.append("Vector Coefficients")
         return "Improved Binary WOA" + (f" ({', '.join(parts)})" if parts else "")
 
     # ------------------------------------------------------------------
@@ -159,6 +192,77 @@ class ImprovedBinaryWOASolver(BaseSolver):
 
         return solution
 
+    def _finish_move(
+        self,
+        i: int,
+        new_position: np.ndarray,
+        current: np.ndarray,
+        positions: np.ndarray,
+        solutions: np.ndarray,
+        instance: KnapsackInstance,
+        order_asc: np.ndarray,
+        order_desc: np.ndarray,
+        mutation_rate: float,
+        rng: np.random.Generator,
+    ) -> np.ndarray:
+        """Kẹp vị trí, đổi sang nhị phân, đột biến, sửa nghiệm rồi lưu lại cho con cá voi i."""
+        new_position = np.clip(new_position, LOWER_BOUND, UPPER_BOUND)
+        sol = self._to_binary(new_position, current, solutions[i], rng)
+        if mutation_rate > 0:
+            sol = self._mutate(sol, mutation_rate, rng)
+        positions[i] = new_position
+        solutions[i] = self._repair(sol, instance, order_asc, order_desc)
+        return new_position
+
+    def _hill_climb(
+        self,
+        solution: np.ndarray,
+        instance: KnapsackInstance,
+        order_desc: np.ndarray,
+    ) -> tuple:
+        """
+        Leo đồi bằng bước đổi 1-1: bỏ 1 vật đang chọn, thêm 1 vật chưa chọn.
+        Mỗi lượt chọn cặp đổi làm tổng giá trị tăng nhiều nhất mà vẫn vừa túi,
+        sau đó lấp chỗ trống bằng vật có tỉ số v/w cao. Dừng khi không còn bước tốt hơn.
+        Trả về (lời giải mới, số bước đổi đã làm).
+        """
+        solution = solution.copy()
+        w, v, cap = instance.w, instance.v, instance.C
+        load = int(np.dot(w, solution))
+        moves = 0
+
+        for _ in range(self.local_search_passes):
+            selected = np.flatnonzero(solution == 1)
+            unselected = np.flatnonzero(solution == 0)
+            if len(selected) == 0 or len(unselected) == 0:
+                break
+
+            slack = cap - load
+            fits = w[unselected][None, :] <= slack + w[selected][:, None]
+            gain = np.where(fits, v[unselected][None, :] - v[selected][:, None], 0)
+            k = int(np.argmax(gain))
+            if gain.flat[k] <= 0:
+                break
+
+            out_idx = selected[k // len(unselected)]
+            in_idx = unselected[k % len(unselected)]
+            solution[out_idx], solution[in_idx] = 0, 1
+            load += int(w[in_idx] - w[out_idx])
+            moves += 1
+
+            for idx in order_desc:
+                if not solution[idx] and load + w[idx] <= cap:
+                    solution[idx] = 1
+                    load += int(w[idx])
+
+        return solution, moves
+
+    @staticmethod
+    def _align_position(position: np.ndarray, solution: np.ndarray) -> np.ndarray:
+        """Chỉnh vị trí thực để khi giải mã bằng sigmoid sẽ ra gần đúng chuỗi bit đã cải thiện."""
+        magnitude = np.maximum(np.abs(position), 2.0)
+        return np.where(solution == 1, magnitude, -magnitude)
+
     # ------------------------------------------------------------------
     # Giải
     # ------------------------------------------------------------------
@@ -197,9 +301,27 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 best_value, best_weight = value, instance.weight(sol)
                 best_selection, best_position = sol.copy(), positions[i].copy()
 
+        ls_moves = 0
+        restarts = 0
+
+        def improve_best_by_local_search():
+            nonlocal best_value, best_weight, best_selection, best_position, ls_moves
+            new_sol, moves = self._hill_climb(best_selection, instance, order_desc)
+            if moves and instance.value(new_sol) > best_value:
+                ls_moves += moves
+                best_selection = new_sol
+                best_value, best_weight = instance.value(new_sol), instance.weight(new_sol)
+                best_position = self._align_position(best_position, new_sol)
+                return True
+            return False
+
+        if self.local_search:
+            improve_best_by_local_search()
+
         convergence_history: List[int] = [int(best_value)]
         last_improvement = 0
         iterations_completed = 0
+        stall = 0
         timed_out = False
 
         for t in range(self.max_iterations):
@@ -218,12 +340,38 @@ class ImprovedBinaryWOASolver(BaseSolver):
                     timed_out = True
                     break
 
+                current = positions[i].copy()
+
+                if self.vector_coefficients:
+                    A = 2.0 * a * rng.random(n) - a
+                    C = 2.0 * rng.random(n)
+                    p = rng.random()
+                    l = rng.uniform(-1.0, 1.0)
+                    if p < 0.5:
+                        other = int(rng.integers(0, pop - 1))
+                        rand_pos = positions[other + (other >= i)]
+                        encircle = best_position - A * np.abs(C * best_position - current)
+                        explore = rand_pos - A * np.abs(C * rand_pos - current)
+                        new_position = np.where(np.abs(A) < 1, encircle, explore)
+                    else:
+                        D = np.abs(best_position - current)
+                        new_position = D * np.exp(self.b * l) * np.cos(2.0 * np.pi * l) + best_position
+                    new_position = self._finish_move(
+                        i, new_position, current, positions, solutions, instance,
+                        order_asc, order_desc, mutation_rate, rng)
+                    value = instance.value(solutions[i])
+                    evaluations += 1
+                    if value > best_value:
+                        best_value, best_weight = value, instance.weight(solutions[i])
+                        best_selection, best_position = solutions[i].copy(), new_position.copy()
+                        improved = True
+                    continue
+
                 r1, r2 = rng.random(), rng.random()
                 A = 2.0 * a * r1 - a
                 C = 2.0 * r2
                 p = rng.random()
                 l = rng.uniform(-1.0, 1.0)
-                current = positions[i].copy()
 
                 if p < 0.5:
                     if abs(A) < 1:
@@ -257,6 +405,27 @@ class ImprovedBinaryWOASolver(BaseSolver):
             if timed_out:
                 break
 
+            if self.local_search and improved:
+                improve_best_by_local_search()
+
+            stall = 0 if improved else stall + 1
+            if self.restart_after and stall >= self.restart_after:
+                count = max(1, int(round(pop * self.restart_fraction)))
+                for k in rng.choice(pop, size=count, replace=False):
+                    positions[k] = rng.uniform(LOWER_BOUND, UPPER_BOUND, size=n)
+                    sol = (rng.random(n) < self._sigmoid(positions[k])).astype(np.int8)
+                    solutions[k] = self._repair(sol, instance, order_asc, order_desc)
+                    value = instance.value(solutions[k])
+                    evaluations += 1
+                    if value > best_value:
+                        best_value, best_weight = value, instance.weight(solutions[k])
+                        best_selection, best_position = solutions[k].copy(), positions[k].copy()
+                        improved = True
+                if improved and self.local_search:
+                    improve_best_by_local_search()
+                restarts += 1
+                stall = 0
+
             iterations_completed += 1
             if improved:
                 last_improvement = iterations_completed
@@ -280,6 +449,11 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 "two_stage_repair": self.two_stage_repair,
                 "nonlinear_mutation": self.nonlinear_mutation,
                 "mutation_rate": mutation_rate,
+                "restart_after": self.restart_after,
+                "restarts": restarts,
+                "local_search": self.local_search,
+                "local_search_moves": ls_moves,
+                "vector_coefficients": self.vector_coefficients,
                 "evaluations": evaluations,
                 "timed_out": timed_out,
                 "timeout_limit": timeout,
@@ -308,4 +482,24 @@ def build_ibwoa_variants(
         "IBWOA-5 Repair + Nonlinear": ImprovedBinaryWOASolver(
             two_stage_repair=True, nonlinear_mutation=True,
             name="IBWOA-5 Repair + Nonlinear", **common),
+    }
+
+
+def build_extra_variants(
+    population_size: int = 30,
+    max_iterations: int = 100,
+    seed: Optional[int] = None,
+) -> Dict[str, ImprovedBinaryWOASolver]:
+    """Biến thể đề xuất thêm, đều xây trên IBWOA-5 (Two-stage Repair + Nonlinear + Mutation)."""
+    base = dict(population_size=population_size, max_iterations=max_iterations, seed=seed,
+                two_stage_repair=True, nonlinear_mutation=True)
+    return {
+        "IBWOA-6 Restart": ImprovedBinaryWOASolver(
+            restart_after=15, name="IBWOA-6 Restart", **base),
+        "IBWOA-7 Local Search": ImprovedBinaryWOASolver(
+            local_search=True, name="IBWOA-7 Local Search", **base),
+        "IBWOA-8 Vector Coefficients": ImprovedBinaryWOASolver(
+            vector_coefficients=True, name="IBWOA-8 Vector Coefficients", **base),
+        "IBWOA-9 Restart + Local Search": ImprovedBinaryWOASolver(
+            restart_after=15, local_search=True, name="IBWOA-9 Restart + Local Search", **base),
     }
