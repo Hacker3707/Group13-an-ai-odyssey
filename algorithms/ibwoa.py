@@ -16,27 +16,32 @@ bật/tắt độc lập ba cơ chế cải tiến để thực nghiệm xem cơ
     2. two_stage_repair: sửa nghiệm hai giai đoạn theo tỉ số v/w.
                          Giai đoạn DROP bỏ vật tỉ số thấp đến khi hợp lệ,
                          giai đoạn ADD thêm vật tỉ số cao còn vừa túi.
-    3. nonlinear_mutation: a giảm phi tuyến a = 2(1 - (t/T)^2) để kéo dài giai đoạn
-                         khám phá, kèm đột biến lật bit với xác suất mutation_rate
-                         (mặc định 1/n) giống toán tử đột biến của giải thuật di truyền.
+    3. nonlinear_convergence: a giảm phi tuyến a = 2(1 - (t/T)^2).
+    4. bit_mutation        : đột biến lật bit với xác suất mutation_rate (mặc định 1/n).
+                         Hai cơ chế này độc lập để có thể đo riêng đóng góp của từng cơ chế.
 
 Ba cơ chế bổ sung (đề xuất thêm sau thực nghiệm #26, thử trên nền IBWOA-5):
 
-    4. restart_after   : khởi tạo lại ngẫu nhiên một nửa đàn khi lời giải tốt nhất đứng yên
+    5. restart_after   : khởi tạo lại ngẫu nhiên một nửa đàn khi lời giải tốt nhất đứng yên
                          restart_after vòng liên tiếp, để đàn lấy lại độ đa dạng.
-    5. local_search    : leo đồi (hill climbing) trên lời giải tốt nhất mỗi khi nó đổi:
+    6. local_search    : leo đồi (hill climbing) trên lời giải tốt nhất mỗi khi nó đổi:
                          thử đổi 1 vật đang chọn lấy 1 vật chưa chọn (swap 1-1) sao cho
                          tổng giá trị tăng mà vẫn vừa túi, lặp tới khi không còn bước tốt hơn.
-    6. vector_coefficients: A và C là vector (mỗi chiều một giá trị ngẫu nhiên) thay vì số,
+    7. vector_coefficients: A và C là vector (mỗi chiều một giá trị ngẫu nhiên) thay vì số,
                          mỗi chiều tự chọn vây mồi hay khám phá theo |A_j| < 1
                          (ý tưởng của algorithms/ibwoa_vectorAC.py).
+    8. best_elitism     : bảo toàn nghiệm tốt nhất toàn cục trong quần thể; sau mỗi vòng,
+                         nếu quần thể không còn cá thể đạt best_value thì thay cá thể
+                         có fitness thấp nhất bằng nghiệm tốt nhất đã tìm được.
 
 Bốn biến thể theo issue #26 được tạo sẵn bằng build_ibwoa_variants():
     IBWOA-1: chỉ V-shaped transfer function
     IBWOA-2: chỉ two-stage repair
-    IBWOA-3: chỉ nonlinear convergence + mutation
-    IBWOA-4: kết hợp cả ba
-Thêm IBWOA-5 (Two-stage Repair + Nonlinear + Mutation, bỏ V-shaped) để trả lời câu hỏi
+    IBWOA-3A: chỉ nonlinear convergence
+    IBWOA-3B: chỉ bit mutation
+    IBWOA-3C: nonlinear convergence + bit mutation
+    IBWOA-4: kết hợp V-shaped + repair + nonlinear convergence + mutation
+Thêm IBWOA-5 (Two-stage Repair + Nonlinear Convergence + Mutation, bỏ V-shaped) để trả lời câu hỏi
 "kết hợp tất cả có phải tốt nhất không" của issue #26.
 Khi tắt cả ba cơ chế, thuật toán tương đương Binary WOA gốc.
 """
@@ -64,13 +69,16 @@ class ImprovedBinaryWOASolver(BaseSolver):
         seed: Optional[int] = None,
         v_shaped: bool = False,
         two_stage_repair: bool = False,
-        nonlinear_mutation: bool = False,
+        nonlinear_convergence: bool = False,
+        bit_mutation: bool = False,
+        nonlinear_mutation: Optional[bool] = None,  # tương thích code cũ
         mutation_rate: Optional[float] = None,
         restart_after: Optional[int] = None,
         restart_fraction: float = 0.5,
         local_search: bool = False,
         local_search_passes: int = 20,
         vector_coefficients: bool = False,
+        best_elitism: bool = False,
         name: Optional[str] = None,
     ):
         if population_size < 2:
@@ -94,13 +102,19 @@ class ImprovedBinaryWOASolver(BaseSolver):
         self.seed = seed
         self.v_shaped = v_shaped
         self.two_stage_repair = two_stage_repair
-        self.nonlinear_mutation = nonlinear_mutation
+        # Tham số cũ nonlinear_mutation=True sẽ bật cả hai cơ chế như phiên bản trước.
+        if nonlinear_mutation is not None:
+            nonlinear_convergence = bool(nonlinear_mutation)
+            bit_mutation = bool(nonlinear_mutation)
+        self.nonlinear_convergence = nonlinear_convergence
+        self.bit_mutation = bit_mutation
         self.mutation_rate = mutation_rate
         self.restart_after = restart_after
         self.restart_fraction = restart_fraction
         self.local_search = local_search
         self.local_search_passes = local_search_passes
         self.vector_coefficients = vector_coefficients
+        self.best_elitism = best_elitism
         self.name = name or self._default_name()
 
     # ------------------------------------------------------------------
@@ -113,14 +127,18 @@ class ImprovedBinaryWOASolver(BaseSolver):
             parts.append("V-shaped")
         if self.two_stage_repair:
             parts.append("Two-stage Repair")
-        if self.nonlinear_mutation:
-            parts.append("Nonlinear + Mutation")
+        if self.nonlinear_convergence:
+            parts.append("Nonlinear Convergence")
+        if self.bit_mutation:
+            parts.append("Bit Mutation")
         if self.restart_after:
             parts.append("Restart")
         if self.local_search:
             parts.append("Local Search")
         if self.vector_coefficients:
             parts.append("Vector Coefficients")
+        if self.best_elitism:
+            parts.append("Best Elitism")
         return "Improved Binary WOA" + (f" ({', '.join(parts)})" if parts else "")
 
     # ------------------------------------------------------------------
@@ -224,12 +242,13 @@ class ImprovedBinaryWOASolver(BaseSolver):
         Leo đồi bằng bước đổi 1-1: bỏ 1 vật đang chọn, thêm 1 vật chưa chọn.
         Mỗi lượt chọn cặp đổi làm tổng giá trị tăng nhiều nhất mà vẫn vừa túi,
         sau đó lấp chỗ trống bằng vật có tỉ số v/w cao. Dừng khi không còn bước tốt hơn.
-        Trả về (lời giải mới, số bước đổi đã làm).
+        Trả về (lời giải mới, số bước đổi đã làm, số cặp swap đã kiểm tra).
         """
         solution = solution.copy()
         w, v, cap = instance.w, instance.v, instance.C
         load = int(np.dot(w, solution))
         moves = 0
+        candidate_checks = 0
 
         for _ in range(self.local_search_passes):
             selected = np.flatnonzero(solution == 1)
@@ -240,6 +259,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
             slack = cap - load
             fits = w[unselected][None, :] <= slack + w[selected][:, None]
             gain = np.where(fits, v[unselected][None, :] - v[selected][:, None], 0)
+            candidate_checks += int(gain.size)
             k = int(np.argmax(gain))
             if gain.flat[k] <= 0:
                 break
@@ -255,7 +275,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                     solution[idx] = 1
                     load += int(w[idx])
 
-        return solution, moves
+        return solution, moves, candidate_checks
 
     @staticmethod
     def _align_position(position: np.ndarray, solution: np.ndarray) -> np.ndarray:
@@ -274,7 +294,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
         n = instance.n
         pop = self.population_size
         mutation_rate = 0.0
-        if self.nonlinear_mutation:
+        if self.bit_mutation:
             mutation_rate = self.mutation_rate if self.mutation_rate is not None else 1.0 / n
 
         # Thứ tự vật theo tỉ số giá trị/trọng lượng (ổn định khi bằng nhau).
@@ -284,6 +304,9 @@ class ImprovedBinaryWOASolver(BaseSolver):
 
         positions = rng.uniform(LOWER_BOUND, UPPER_BOUND, size=(pop, n))
         solutions = np.zeros((pop, n), dtype=np.int8)
+        # Lưu fitness của từng cá thể để tìm cá thể tệ nhất mà không phải
+        # đánh giá lại toàn bộ quần thể ở cuối mỗi vòng.
+        fitness_values = np.zeros(pop, dtype=np.int64)
 
         best_value = 0
         best_weight = 0
@@ -296,21 +319,33 @@ class ImprovedBinaryWOASolver(BaseSolver):
             sol = self._repair(sol, instance, order_asc, order_desc)
             solutions[i] = sol
             value = instance.value(sol)
+            fitness_values[i] = value
             evaluations += 1
             if value > best_value:
                 best_value, best_weight = value, instance.weight(sol)
                 best_selection, best_position = sol.copy(), positions[i].copy()
 
         ls_moves = 0
+        ls_candidate_checks = 0
+        ls_fitness_evaluations = 0
         restarts = 0
 
         def improve_best_by_local_search():
-            nonlocal best_value, best_weight, best_selection, best_position, ls_moves
-            new_sol, moves = self._hill_climb(best_selection, instance, order_desc)
-            if moves and instance.value(new_sol) > best_value:
+            nonlocal best_value, best_weight, best_selection, best_position
+            nonlocal ls_moves, ls_candidate_checks, ls_fitness_evaluations, evaluations
+            new_sol, moves, checks = self._hill_climb(best_selection, instance, order_desc)
+            ls_candidate_checks += checks
+            if moves:
+                candidate_value = instance.value(new_sol)
+                ls_fitness_evaluations += 1
+                evaluations += 1
+            else:
+                candidate_value = best_value
+            if moves:
                 ls_moves += moves
+            if moves and candidate_value > best_value:
                 best_selection = new_sol
-                best_value, best_weight = instance.value(new_sol), instance.weight(new_sol)
+                best_value, best_weight = candidate_value, instance.weight(new_sol)
                 best_position = self._align_position(best_position, new_sol)
                 return True
             return False
@@ -329,7 +364,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 timed_out = True
                 break
 
-            if self.nonlinear_mutation:
+            if self.nonlinear_convergence:
                 a = 2.0 * (1.0 - (t / self.max_iterations) ** 2)
             else:
                 a = 2.0 - 2.0 * t / self.max_iterations
@@ -360,6 +395,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                         i, new_position, current, positions, solutions, instance,
                         order_asc, order_desc, mutation_rate, rng)
                     value = instance.value(solutions[i])
+                    fitness_values[i] = value
                     evaluations += 1
                     if value > best_value:
                         best_value, best_weight = value, instance.weight(solutions[i])
@@ -396,6 +432,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 solutions[i] = sol
 
                 value = instance.value(sol)
+                fitness_values[i] = value
                 evaluations += 1
                 if value > best_value:
                     best_value, best_weight = value, instance.weight(sol)
@@ -416,6 +453,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                     sol = (rng.random(n) < self._sigmoid(positions[k])).astype(np.int8)
                     solutions[k] = self._repair(sol, instance, order_asc, order_desc)
                     value = instance.value(solutions[k])
+                    fitness_values[k] = value
                     evaluations += 1
                     if value > best_value:
                         best_value, best_weight = value, instance.weight(solutions[k])
@@ -425,6 +463,16 @@ class ImprovedBinaryWOASolver(BaseSolver):
                     improve_best_by_local_search()
                 restarts += 1
                 stall = 0
+
+            # BEST ELITISM:
+            # Giữ nghiệm tốt nhất toàn cục trong quần thể. Nếu không còn cá thể
+            # nào có fitness bằng best_value (ví dụ cá thể đó bị cập nhật hoặc
+            # bị restart ghi đè), thay cá thể tệ nhất bằng nghiệm tốt nhất.
+            if self.best_elitism and int(np.max(fitness_values)) < best_value:
+                worst_idx = int(np.argmin(fitness_values))
+                solutions[worst_idx] = best_selection.copy()
+                positions[worst_idx] = best_position.copy()
+                fitness_values[worst_idx] = best_value
 
             iterations_completed += 1
             if improved:
@@ -447,13 +495,17 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 "seed": self.seed,
                 "v_shaped": self.v_shaped,
                 "two_stage_repair": self.two_stage_repair,
-                "nonlinear_mutation": self.nonlinear_mutation,
+                "nonlinear_convergence": self.nonlinear_convergence,
+                "bit_mutation": self.bit_mutation,
                 "mutation_rate": mutation_rate,
                 "restart_after": self.restart_after,
                 "restarts": restarts,
                 "local_search": self.local_search,
                 "local_search_moves": ls_moves,
+                "local_search_candidate_checks": ls_candidate_checks,
+                "local_search_fitness_evaluations": ls_fitness_evaluations,
                 "vector_coefficients": self.vector_coefficients,
+                "best_elitism": self.best_elitism,
                 "evaluations": evaluations,
                 "timed_out": timed_out,
                 "timeout_limit": timeout,
@@ -474,14 +526,19 @@ def build_ibwoa_variants(
             v_shaped=True, name="IBWOA-1 V-shaped", **common),
         "IBWOA-2 Two-stage Repair": ImprovedBinaryWOASolver(
             two_stage_repair=True, name="IBWOA-2 Two-stage Repair", **common),
-        "IBWOA-3 Nonlinear + Mutation": ImprovedBinaryWOASolver(
-            nonlinear_mutation=True, name="IBWOA-3 Nonlinear + Mutation", **common),
+        "IBWOA-3A Nonlinear Convergence": ImprovedBinaryWOASolver(
+            nonlinear_convergence=True, name="IBWOA-3A Nonlinear Convergence", **common),
+        "IBWOA-3B Bit Mutation": ImprovedBinaryWOASolver(
+            bit_mutation=True, name="IBWOA-3B Bit Mutation", **common),
+        "IBWOA-3C Nonlinear + Mutation": ImprovedBinaryWOASolver(
+            nonlinear_convergence=True, bit_mutation=True,
+            name="IBWOA-3C Nonlinear + Mutation", **common),
         "IBWOA-4 Combined": ImprovedBinaryWOASolver(
-            v_shaped=True, two_stage_repair=True, nonlinear_mutation=True,
+            v_shaped=True, two_stage_repair=True, nonlinear_convergence=True, bit_mutation=True,
             name="IBWOA-4 Combined", **common),
-        "IBWOA-5 Repair + Nonlinear": ImprovedBinaryWOASolver(
-            two_stage_repair=True, nonlinear_mutation=True,
-            name="IBWOA-5 Repair + Nonlinear", **common),
+        "IBWOA-5 Repair + Nonlinear + Mutation": ImprovedBinaryWOASolver(
+            two_stage_repair=True, nonlinear_convergence=True, bit_mutation=True,
+            name="IBWOA-5 Repair + Nonlinear + Mutation", **common),
     }
 
 
@@ -490,9 +547,9 @@ def build_extra_variants(
     max_iterations: int = 100,
     seed: Optional[int] = None,
 ) -> Dict[str, ImprovedBinaryWOASolver]:
-    """Biến thể đề xuất thêm, đều xây trên IBWOA-5 (Two-stage Repair + Nonlinear + Mutation)."""
+    """Các biến thể bổ sung, xây trên IBWOA-5 (Two-stage Repair + Nonlinear + Mutation)."""
     base = dict(population_size=population_size, max_iterations=max_iterations, seed=seed,
-                two_stage_repair=True, nonlinear_mutation=True)
+                two_stage_repair=True, nonlinear_convergence=True, bit_mutation=True)
     return {
         "IBWOA-6 Restart": ImprovedBinaryWOASolver(
             restart_after=15, name="IBWOA-6 Restart", **base),
@@ -502,4 +559,47 @@ def build_extra_variants(
             vector_coefficients=True, name="IBWOA-8 Vector Coefficients", **base),
         "IBWOA-9 Restart + Local Search": ImprovedBinaryWOASolver(
             restart_after=15, local_search=True, name="IBWOA-9 Restart + Local Search", **base),
+        "IBWOA-10 Best Elitism": ImprovedBinaryWOASolver(
+            best_elitism=True, name="IBWOA-10 Best Elitism", **base),
+    }
+
+
+def summarize_solver_runs(results: List[SolverResult], optimal_value: int) -> Dict[str, Optional[float]]:
+    """Tổng hợp nhiều lần chạy của một thuật toán trên cùng một instance.
+
+    Gap được tính theo tỷ lệ: (optimal_value - best_value) / optimal_value.
+    Standard deviation dùng sample standard deviation (ddof=1); nếu chỉ có
+    một lần chạy thì std = 0. Hàm này không tự tìm nghiệm tối ưu tham chiếu.
+    """
+    if not results:
+        raise ValueError("results must contain at least one SolverResult.")
+    if optimal_value < 0:
+        raise ValueError("optimal_value must be non-negative.")
+
+    values = np.asarray([float(r.best_value) for r in results], dtype=float)
+    times = np.asarray([float(r.exec_time) for r in results], dtype=float)
+    metadata = [getattr(r, "metadata", {}) or {} for r in results]
+
+    evaluations = [float(m.get("evaluations", 0)) for m in metadata]
+    local_search_moves = [float(m.get("local_search_moves", 0)) for m in metadata]
+    local_search_checks = [float(m.get("local_search_candidate_checks", 0)) for m in metadata]
+    # Với thuật toán Backtracking/Branch-and-Bound, solver cần ghi nodes_visited
+    # vào metadata; IBWOA không có số nút tìm kiếm nên giá trị này là None.
+    node_counts = [m.get("nodes_visited") for m in metadata]
+    valid_nodes = [float(x) for x in node_counts if x is not None]
+
+    gaps = ((optimal_value - values) / optimal_value) if optimal_value > 0 else np.zeros_like(values)
+    return {
+        "runs": int(len(results)),
+        "optimal_value": int(optimal_value),
+        "best_value": float(np.max(values)),
+        "mean_value": float(np.mean(values)),
+        "std_value": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
+        "optimal_rate": float(np.mean(np.isclose(values, optimal_value))),
+        "mean_gap": float(np.mean(gaps)),
+        "mean_time": float(np.mean(times)),
+        "mean_fitness_evaluations": float(np.mean(evaluations)),
+        "mean_local_search_moves": float(np.mean(local_search_moves)),
+        "mean_local_search_candidate_checks": float(np.mean(local_search_checks)),
+        "mean_backtracking_nodes": float(np.mean(valid_nodes)) if valid_nodes else None,
     }

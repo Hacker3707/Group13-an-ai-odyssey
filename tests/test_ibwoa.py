@@ -281,13 +281,14 @@ class TestExtraMechanisms(unittest.TestCase):
 
     def test_extra_variants_flags(self):
         variants = build_extra_variants(seed=1)
-        self.assertEqual(len(variants), 4)
+        self.assertEqual(len(variants), 5)
         for solver in variants.values():
             self.assertTrue(solver.two_stage_repair and solver.nonlinear_mutation)
             self.assertFalse(solver.v_shaped)
         self.assertEqual(variants["IBWOA-6 Restart"].restart_after, 15)
         self.assertTrue(variants["IBWOA-7 Local Search"].local_search)
         self.assertTrue(variants["IBWOA-8 Vector Coefficients"].vector_coefficients)
+        self.assertTrue(variants["IBWOA-10 Best Elitism"].best_elitism)
         both = variants["IBWOA-9 Restart + Local Search"]
         self.assertTrue(both.local_search and both.restart_after == 15)
 
