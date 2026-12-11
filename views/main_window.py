@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QComboBox, QFrame, QTextEdit, QTableWidget,
     QTableWidgetItem, QHeaderView, QMessageBox, QStackedWidget, QTabWidget,
     QListWidget, QListWidgetItem, QSpinBox, QCheckBox, QLineEdit,
-    QFileDialog, QAbstractItemView, QSizePolicy, QScrollArea
+    QFileDialog, QAbstractItemView, QSizePolicy, QScrollArea, QProgressBar
 )
 
 
@@ -57,10 +57,26 @@ class MainWindow(QMainWindow):
     ]
     BACKTRACKING_VARIANTS = ["Original Backtracking", "Branch and Bound"]
     WOA_VARIANTS = [
-        "Original Binary WOA", "Binary Vector WOA", "IBWOA-1 · V-shaped",
-        "IBWOA-2 · Two-stage Repair", "IBWOA-3 · Nonlinear + Mutation",
-        "IBWOA-4 · Combined", "IBWOA-5 · Repair + Nonlinear",
+        "Original Binary WOA",
+        "Binary Vector WOA",
+
+        "IBWOA-1 · V-shaped",
+        "IBWOA-2 · Two-stage Repair",
+
+        "IBWOA-3A · Nonlinear Convergence",
+        "IBWOA-3B · Bit Mutation",
+        "IBWOA-3C · Nonlinear + Mutation",
+
+        "IBWOA-4 · Combined",
+        "IBWOA-5 · Repair + Nonlinear + Mutation",
+
+        "IBWOA-6 · Restart",
+        "IBWOA-7 · Local Search",
+        "IBWOA-8 · Vector Coefficients",
+        "IBWOA-9 · Restart + Local Search",
+        "IBWOA-10 · Best Elitism",
     ]
+    HYBRID_VARIANTS = ["Hybrid Backtracking + BWOA"]
 
     def __init__(self):
         super().__init__()
@@ -70,7 +86,9 @@ class MainWindow(QMainWindow):
         self._dataset_paths = []
         self._active_family = "Backtracking"
         self._running = False
+        self._full_benchmark_active = False
         self._run_counter = 0
+        self._experiment_counter = 0
         self.kpi_labels = {}
         self.woa_kpi_labels = self.kpi_labels
         self._build_ui()
@@ -169,9 +187,25 @@ class MainWindow(QMainWindow):
         layout.addWidget(coverage, 1)
         bottom = QHBoxLayout(); bottom.setSpacing(20); ranking = self._surface(); rl = QVBoxLayout(ranking); rl.setContentsMargins(17, 15, 17, 15); rl.setSpacing(12)
         rh = QLabel("Best-performing algorithms"); rh.setObjectName("sectionTitle"); rl.addWidget(rh)
-        self.ranking_table = self._table(["Algorithm", "Best Value", "Mean Time", "Optimal Rate"]); rl.addWidget(self.ranking_table)
+        self.ranking_table = self._table([
+            "Dataset", "Algorithm", "Mean Value", "Mean Gap",
+            "Mean Time", "Optimal Rate", "Feasible",
+        ]); rl.addWidget(self.ranking_table)
         actions = QVBoxLayout(); actions.setContentsMargins(4, 8, 4, 8); actions.setSpacing(14); actions.addStretch()
-        note = QLabel("Run a benchmark across selected datasets and algorithm variants."); note.setObjectName("muted"); note.setWordWrap(True); actions.addWidget(note)
+        note = QLabel(
+            "Standard benchmark: Original Backtracking + Binary WOA "
+            "across datasets up to n=200. Uses run count and seed from Algorithms "
+            "(WOA population 30, 100 iterations; 30s solver timeout)."
+        ); note.setObjectName("muted"); note.setWordWrap(True); actions.addWidget(note)
+        self.full_benchmark_status = QLabel("Ready. This benchmark is connected.")
+        self.full_benchmark_status.setObjectName("muted")
+        self.full_benchmark_status.setWordWrap(True)
+        actions.addWidget(self.full_benchmark_status)
+        self.full_benchmark_progress = QProgressBar()
+        self.full_benchmark_progress.setRange(0, 1)
+        self.full_benchmark_progress.setValue(0)
+        self.full_benchmark_progress.setVisible(False)
+        actions.addWidget(self.full_benchmark_progress)
         self.full_benchmark_button = QPushButton("Run Full Benchmark"); self.full_benchmark_button.setObjectName("primaryButton")
         self.full_benchmark_button.clicked.connect(self.run_full_benchmark_requested.emit); actions.addWidget(self.full_benchmark_button); actions.addStretch()
         bottom.addWidget(ranking, 3); bottom.addLayout(actions, 1); layout.addLayout(bottom, 2)
@@ -179,23 +213,78 @@ class MainWindow(QMainWindow):
 
     # ---------- algorithms page ----------
     def _build_algorithms_page(self):
-        page, layout = self._page("Algorithm Experiments", "Choose a family, variants, dataset and run budget.")
+        page, layout = self._page("Algorithm Experiments", "Choose a family, variants, dataset and shared run budget.")
         config = self._surface(); cl = QVBoxLayout(config); cl.setContentsMargins(20, 18, 20, 18); cl.setSpacing(15)
-        form = QGridLayout(); form.setHorizontalSpacing(16); form.setVerticalSpacing(10)
-        form.addWidget(QLabel("Algorithm family"), 0, 0); form.addWidget(QLabel("Dataset"), 0, 1); form.addWidget(QLabel("Number of runs"), 0, 2)
-        self.algorithm_family_combo = QComboBox(); self.algorithm_family_combo.addItems(["Backtracking", "WOA"]); self.algorithm_family_combo.setMinimumHeight(36)
-        self.dataset_combo = QComboBox(); self.dataset_combo.setMinimumHeight(36); self.dataset_combo.setMinimumWidth(260)
-        self.runs_spin = QSpinBox(); self.runs_spin.setRange(1, 10000); self.runs_spin.setValue(30); self.runs_spin.setMinimumHeight(36)
-        form.addWidget(self.algorithm_family_combo, 1, 0); form.addWidget(self.dataset_combo, 1, 1); form.addWidget(self.runs_spin, 1, 2); cl.addLayout(form)
-        middle = QHBoxLayout(); middle.setSpacing(22); variants_col = QVBoxLayout(); variants_col.setSpacing(10); vh = QHBoxLayout()
-        vtitle = QLabel("Algorithm variants"); vtitle.setObjectName("sectionTitle"); vh.addWidget(vtitle); vh.addStretch()
-        self.select_all_variants = QCheckBox("Select all"); vh.addWidget(self.select_all_variants); variants_col.addLayout(vh)
-        self.variant_list = QListWidget(); self.variant_list.setMaximumHeight(142); self.variant_list.setMinimumWidth(340); variants_col.addWidget(self.variant_list)
-        middle.addLayout(variants_col, 2)
-        seed_col = QVBoxLayout(); seed_col.setSpacing(10); st = QLabel("Random seed"); st.setObjectName("sectionTitle"); seed_col.addWidget(st)
-        seed_note = QLabel("A base seed is incremented for independent runs to support reproducibility."); seed_note.setObjectName("muted"); seed_note.setWordWrap(True); seed_col.addWidget(seed_note)
-        self.seed_spin = QSpinBox(); self.seed_spin.setRange(0, 2_000_000_000); self.seed_spin.setValue(42); seed_col.addWidget(self.seed_spin); seed_col.addStretch()
-        middle.addLayout(seed_col, 1); cl.addLayout(middle)
+        config_title = QLabel("Shared settings — applied to every selected variant")
+        config_title.setObjectName("sectionTitle")
+        cl.addWidget(config_title)
+        # Shared settings use two compact rows instead of one wide horizontal row.
+        form = QGridLayout()
+        form.setHorizontalSpacing(16)
+        form.setVerticalSpacing(8)
+        form.setColumnStretch(0, 1)
+        form.setColumnStretch(1, 2)
+
+        family_label = QLabel("Algorithm family")
+        dataset_label = QLabel("Dataset")
+        runs_label = QLabel("Number of runs")
+        seed_label = QLabel("Random seed")
+        for label in (family_label, dataset_label, runs_label, seed_label):
+            label.setObjectName("muted")
+
+        self.algorithm_family_combo = QComboBox()
+        self.algorithm_family_combo.addItems(
+            ["Backtracking", "WOA", "Hybrid Backtracking + WOA"]
+        )
+        self.algorithm_family_combo.setMinimumHeight(36)
+
+        self.dataset_combo = QComboBox()
+        self.dataset_combo.setMinimumHeight(36)
+        self.dataset_combo.setMinimumWidth(0)
+        self.dataset_combo.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+
+        self.runs_spin = QSpinBox()
+        self.runs_spin.setRange(1, 10000)
+        self.runs_spin.setValue(30)
+        self.runs_spin.setMinimumHeight(36)
+
+        self.seed_spin = QSpinBox()
+        self.seed_spin.setRange(0, 2_000_000_000)
+        self.seed_spin.setValue(42)
+        self.seed_spin.setMinimumHeight(36)
+
+        form.addWidget(family_label, 0, 0)
+        form.addWidget(dataset_label, 0, 1)
+        form.addWidget(self.algorithm_family_combo, 1, 0)
+        form.addWidget(self.dataset_combo, 1, 1)
+        form.addWidget(runs_label, 2, 0)
+        form.addWidget(seed_label, 2, 1)
+        form.addWidget(self.runs_spin, 3, 0)
+        form.addWidget(self.seed_spin, 3, 1)
+        cl.addLayout(form)
+
+        # Variant selection occupies the full available width.
+        variants_col = QVBoxLayout()
+        variants_col.setSpacing(10)
+        vh = QHBoxLayout()
+        vtitle = QLabel("Algorithm variants")
+        vtitle.setObjectName("sectionTitle")
+        vh.addWidget(vtitle)
+        vh.addStretch()
+        self.select_all_variants = QCheckBox("Select all")
+        vh.addWidget(self.select_all_variants)
+        variants_col.addLayout(vh)
+
+        self.variant_list = QListWidget()
+        self.variant_list.setMaximumHeight(142)
+        self.variant_list.setMinimumWidth(0)
+        self.variant_list.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        variants_col.addWidget(self.variant_list)
+        cl.addLayout(variants_col)
         action = QHBoxLayout(); action.setSpacing(14); self.status_label = QLabel("Ready for experiment."); self.status_label.setObjectName("muted"); self.status_label.setContentsMargins(10, 5, 10, 5); action.addWidget(self.status_label, 1)
         self.run_button = QPushButton("Run Experiment"); self.run_button.setObjectName("primaryButton"); self.run_button.setMinimumHeight(39); action.addWidget(self.run_button); cl.addLayout(action)
         layout.addWidget(config)
@@ -237,7 +326,12 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(20, 18, 20, 20)
         layout.setSpacing(13)
 
-        # KPI summary: seven evenly sized cards in one row.
+        summary_title = QLabel(
+            "Combined batch statistics (all selected variants); compare variants below."
+        )
+        summary_title.setObjectName("sectionTitle")
+        layout.addWidget(summary_title)
+
         grid = QGridLayout()
         grid.setContentsMargins(0, 0, 0, 2)
         grid.setHorizontalSpacing(12)
@@ -250,41 +344,71 @@ class MainWindow(QMainWindow):
             ("Mean Value", "mean_value"),
             ("Worst Value", "worst_value"),
             ("Std. Deviation", "std_value"),
+
+            ("Mean Gap", "mean_gap"),
             ("Mean Time", "mean_time"),
             ("Optimal Rate", "optimal_rate"),
             ("Feasibility Rate", "feasibility_rate"),
+
+            ("Fitness Evaluations", "mean_fitness_evaluations"),
+            ("Local Search Moves", "mean_local_search_moves"),
+            ("Local Search Checks", "mean_local_search_candidate_checks"),
+            ("Backtracking Nodes", "mean_backtracking_nodes"),
         ]
-        for column, (label, key) in enumerate(kpi_items):
+        
+        kpi_columns = 4
+        for index, (label, key) in enumerate(kpi_items):
+            row, column = divmod(index, kpi_columns)
             card, value = self._kpi(label)
             card.setMinimumHeight(88)
+            card.setMinimumWidth(0)
             card.setSizePolicy(
                 QSizePolicy.Policy.Expanding,
                 QSizePolicy.Policy.Fixed,
             )
             self.kpi_labels[key] = value
-            grid.addWidget(card, 0, column)
+            grid.addWidget(card, row, column)
+        for column in range(kpi_columns):
             grid.setColumnStretch(column, 1)
-        grid.setRowMinimumHeight(0, 88)
+        for row in range((len(kpi_items) + kpi_columns - 1) // kpi_columns):
+            grid.setRowMinimumHeight(row, 88)
         layout.addLayout(grid, 0)
 
-        title = QLabel("Individual run results")
+        comparison_title = QLabel(
+            "Compare algorithms — sorted by mean value, then optimal rate, then mean runtime."
+        )
+        comparison_title.setObjectName("sectionTitle")
+        layout.addWidget(comparison_title, 0)
+        self.algorithm_comparison_table = self._table([
+            "Rank", "Algorithm variant", "Best", "Mean", "Std. dev.",
+            "Mean time", "Optimal rate", "Feasibility",
+        ])
+        self.algorithm_comparison_table.setMinimumHeight(150)
+        layout.addWidget(self.algorithm_comparison_table, 0)
+
+        self.algorithm_result_tabs = QTabWidget()
+        all_runs_page = QWidget()
+        all_runs_layout = QVBoxLayout(all_runs_page)
+        all_runs_layout.setContentsMargins(8, 8, 8, 8)
+
+        title = QLabel("All runs")
         title.setObjectName("sectionTitle")
-        layout.addWidget(title, 0)
+        all_runs_layout.addWidget(title, 0)
 
         self.results_table = self._table([
             "Run", "Algorithm", "Best Value", "Weight",
-            "Time (s)", "Seed", "Status"
+            "Time (s)", "Seed", "Optimality", "Feasible",
         ])
         self.results_table.setMinimumHeight(210)
         self.results_table.setSizePolicy(
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Fixed,
         )
-        layout.addWidget(self.results_table, 0)
+        all_runs_layout.addWidget(self.results_table, 0)
 
         detail_title = QLabel("Selected run details")
         detail_title.setObjectName("sectionTitle")
-        layout.addWidget(detail_title, 0)
+        all_runs_layout.addWidget(detail_title, 0)
 
         self.details = QTextEdit()
         self.details.setReadOnly(True)
@@ -299,11 +423,10 @@ class MainWindow(QMainWindow):
             "best position, seed and optimality gap."
         )
         self.woa_details = self.details
-        layout.addWidget(self.details, 0)
+        all_runs_layout.addWidget(self.details, 0)
 
-        # Keep remaining vertical room below the details instead of compressing
-        # the KPI/table/details sections into one another.
-        layout.addStretch(1)
+        self.algorithm_result_tabs.addTab(all_runs_page, "All runs")
+        layout.addWidget(self.algorithm_result_tabs, 1)
         return content
 
     def _build_graphs_tab(self):
@@ -388,8 +511,7 @@ class MainWindow(QMainWindow):
             self.show_warning("Please select a dataset."); return
         if not self.selected_algorithm_variants():
             self.show_warning("Please select at least one algorithm variant."); return
-        # Legacy signals: existing controller can still receive the request.
-        # It currently runs its existing single solver; batch dispatch requires controller work.
+        # Keep dispatch in the controller; the View only emits the selected request.
         if self._active_family == "WOA": self.run_woa_requested.emit()
         else: self.run_backtracking_requested.emit()
 
@@ -420,9 +542,168 @@ class MainWindow(QMainWindow):
         if running: self.status_label.setText("Experiment is running...")
         else: self.run_button.setText("Run WOA Experiment" if self._active_family == "WOA" else "Run Backtracking Experiment")
 
+    def confirm_full_benchmark(self, dataset_count, run_count):
+        message = (
+            "Run the standard benchmark across "
+            f"{dataset_count} datasets (n ≤ 200)?\n\n"
+            "This runs Original Backtracking once and Binary WOA "
+            f"{run_count} time(s) per dataset. Runtime depends on the datasets."
+        )
+        answer = QMessageBox.question(
+            self,
+            "Confirm Full Benchmark",
+            message,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def set_benchmark_running(self, running, dataset_count=0):
+        self._full_benchmark_active = bool(running)
+        self.set_running(running)
+        if running:
+            self.full_benchmark_status.setText("Starting standard benchmark...")
+            self.full_benchmark_progress.setRange(0, dataset_count)
+            self.full_benchmark_progress.setValue(0)
+            self.full_benchmark_progress.setVisible(True)
+        else:
+            self.full_benchmark_progress.setVisible(False)
+            self.status_label.setText("Full benchmark completed.")
+
+    def update_benchmark_progress(self, current, total, dataset_name):
+        self.full_benchmark_progress.setRange(0, total)
+        self.full_benchmark_progress.setValue(current)
+        self.full_benchmark_status.setText(
+            f"Running dataset {current}/{total}: {dataset_name}"
+        )
+
+    def _clear_algorithm_result_tabs(self):
+        while self.algorithm_result_tabs.count() > 1:
+            page = self.algorithm_result_tabs.widget(1)
+            self.algorithm_result_tabs.removeTab(1)
+            page.deleteLater()
+
+    @staticmethod
+    def _run_details_text(run):
+        detail_lines = [
+            f'Dataset: {run.get("name", run.get("dataset", "--"))}',
+            f'Algorithm: {run.get("algorithm", "--")}',
+            f'Items: {run.get("n", run.get("n_items", "--"))}',
+            f'Reference optimum: {run.get("expected", run.get("ref_value", "--"))}',
+            f'Best value: {run.get("best_value", "--")}',
+            f'Total weight: {run.get("weight", run.get("total_weight", "--"))} / '
+            f'{run.get("capacity", "--")}',
+            f'Execution time: {float(run.get("time", run.get("exec_time", 0.0)) or 0.0):.6f}s',
+            f'Feasible: {run.get("feasible", "--")}',
+            f'Selected items: {run.get("selected_items", "--")}',
+            f'Solution vector: {run.get("solution", "--")}',
+            f'Best position: {run.get("best_position", "--")}',
+            f'Seed: {run.get("seed", "--")}',
+        ]
+        if "convergence_history" in run:
+            detail_lines.append(f'Convergence history: {run["convergence_history"]}')
+        return "\n".join(detail_lines)
+
+    def _add_algorithm_result_tab(self, variant, runs, summary):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(10)
+
+        title = QLabel(f"Results and settings for {variant}")
+        title.setObjectName("sectionTitle")
+        layout.addWidget(title)
+
+        summary_text = (
+            f'Best: {summary.get("best_value", "--")}  ·  '
+            f'Mean: {summary.get("mean_value", "--")}  ·  '
+            f'Worst: {summary.get("worst_value", "--")}  ·  '
+            f'Std: {summary.get("std_value", "--")}  ·  '
+            f'Mean time: {summary.get("mean_time", "--")}  ·  '
+            f'Optimal: {summary.get("optimal_rate", "--")}  ·  '
+            f'Feasible: {summary.get("feasibility_rate", "--")}'
+        )
+        summary_label = QLabel(summary_text)
+        summary_label.setWordWrap(True)
+        summary_label.setObjectName("muted")
+        layout.addWidget(summary_label)
+
+        metadata = runs[0].get("metadata", {}) if runs else {}
+        parameter_keys = (
+            "population_size",
+            "max_iterations",
+            "b",
+
+            "v_shaped",
+            "two_stage_repair",
+
+            "nonlinear_convergence",
+            "bit_mutation",
+            "mutation_rate",
+
+            "restart_after",
+            "restart_fraction",
+
+            "local_search",
+            "local_search_passes",
+
+            "vector_coefficients",
+            "best_elitism",
+        )
+        parameters = [
+            f"{key}: {metadata[key]}" for key in parameter_keys if key in metadata
+        ]
+        parameters.append("seed: listed per run below")
+        configuration = QTextEdit()
+        configuration.setReadOnly(True)
+        configuration.setMaximumHeight(95)
+        configuration.setPlainText("\n".join(parameters))
+        layout.addWidget(QLabel(f"Configuration for {variant}"))
+        layout.addWidget(configuration)
+
+        run_table = self._table([
+            "Run", "Best Value", "Weight", "Time (s)", "Seed",
+            "Optimality", "Feasible",
+        ])
+        for run in runs:
+            optimality = (
+                "Optimal" if run.get("passed") is True
+                else "Not optimal" if run.get("passed") is False
+                else "Unknown"
+            )
+            self._append_row(run_table, [
+                run.get("run", "--"), run.get("best_value", "--"),
+                f'{run.get("weight", "--")}/{run.get("capacity", "--")}',
+                f'{float(run.get("time", 0.0)):.6f}',
+                run.get("seed", "--"), optimality,
+                "Yes" if run.get("feasible") else "No",
+            ])
+        run_table.setMinimumHeight(130)
+        layout.addWidget(run_table, 1)
+
+        detail = QTextEdit()
+        detail.setReadOnly(True)
+        detail.setMaximumHeight(135)
+        detail.setPlaceholderText("Select a run above to inspect its solution.")
+        if runs:
+            detail.setPlainText(self._run_details_text(max(
+                runs, key=lambda run: run.get("best_value", 0)
+            )))
+            run_table.currentCellChanged.connect(
+                lambda row, *_, output=detail, records=runs:
+                output.setPlainText(self._run_details_text(records[row]))
+                if 0 <= row < len(records) else None
+            )
+        layout.addWidget(detail)
+        self.algorithm_result_tabs.addTab(page, variant)
+
     def show_result(self, data):
         """Display one run; legacy payload from the current BacktrackingWorker is supported."""
-        self.set_running(False); self._run_counter += 1
+        self.set_running(False)
+        self._run_counter += 1
+        self._experiment_counter += 1
+        self._clear_algorithm_result_tabs()
+        self.algorithm_comparison_table.setRowCount(0)
         best = data.get("best_value", "--"); weight = data.get("total_weight", "--")
         capacity = data.get("capacity", "--"); elapsed = float(data.get("exec_time", 0.0) or 0.0)
         # Individual mode: summary cards describe the currently displayed run.
@@ -442,32 +723,166 @@ class MainWindow(QMainWindow):
             f'Solution vector: {data.get("solution", "--")}', f'Best position: {data.get("best_position", "--")}',
             f'Seed: {data.get("seed", self.selected_seed())}']
         self.details.setPlainText("\n".join(detail_lines))
-        self._append_row(self.results_table, [self._run_counter, data.get("algorithm_name", self._active_family), best,
-            f"{weight}/{capacity}", f"{elapsed:.6f}", data.get("seed", self.selected_seed()), status])
+        self._append_row(self.results_table, [
+            self._run_counter, data.get("algorithm_name", self._active_family), best,
+            f"{weight}/{capacity}", f"{elapsed:.6f}",
+            data.get("seed", self.selected_seed()), status,
+            "Yes" if data.get("feasible") else "No",
+        ])
         hist = [f"SESSION-{self._run_counter:04d}", data.get("algorithm_name", self._active_family), data.get("name", "--"),
                 self._run_counter, best, f"{elapsed:.6f}", "--", status]
         self._append_row(self.global_history_table, hist)
-        self.overview_kpis["runs"].setText(str(self._run_counter)); self.overview_kpis["experiments"].setText(str(self._run_counter)); self.overview_kpis["best"].setText(str(best))
+        self.algorithm_comparison_table.setRowCount(0)
+        self._append_row(self.algorithm_comparison_table, [
+            1, data.get("algorithm_name", self._active_family), best, best, "--",
+            f"{elapsed:.6f}s", values["optimal_rate"], values["feasibility_rate"],
+        ])
+        self.overview_kpis["runs"].setText(str(self._run_counter))
+        self.overview_kpis["experiments"].setText(str(self._experiment_counter))
+        self.overview_kpis["best"].setText(str(best))
         self.navigate("algorithms"); self.tabs.setCurrentWidget(self.results_tab)
 
     def show_experiment_results(self, data):
-        """Future API for multi-run summaries and individual run rows."""
+        """Display a comparison table and a separate settings/results tab per variant."""
+        self.set_running(False)
+        self._experiment_counter += 1
         summary = data.get("summary", {})
         for key in self.kpi_labels:
             if key in summary: self.kpi_labels[key].setText(str(summary[key]))
         self.results_table.setRowCount(0)
+        self.algorithm_comparison_table.setRowCount(0)
+        self._clear_algorithm_result_tabs()
+        runs = data.get("runs", [])
+        grouped_runs = {}
+        for run in runs:
+            variant = run.get("variant", run.get("algorithm", "--"))
+            grouped_runs.setdefault(variant, []).append(run)
+            row_number = self._run_counter + 1
+            optimality = (
+                "Optimal" if run.get("passed") is True
+                else "Not optimal" if run.get("passed") is False
+                else "Unknown"
+            )
+            self._append_row(self.results_table, [
+                run.get("run", row_number), variant, run.get("best_value", "--"),
+                f'{run.get("weight", "--")}/{run.get("capacity", "--")}',
+                f'{float(run.get("time", 0.0)):.6f}',
+                run.get("seed", "--"), optimality,
+                "Yes" if run.get("feasible") else "No",
+            ])
+            self._append_row(self.global_history_table, [
+                f"SESSION-{row_number:04d}", variant,
+                run.get("name", data.get("dataset", "--")), row_number,
+                run.get("best_value", "--"), f'{float(run.get("time", 0.0)):.6f}',
+                "--", run.get("status", "COMPLETED"),
+            ])
+            self._run_counter += 1
+
+        summary_by_algorithm = data.get("summary_by_algorithm", {})
+        comparison_rows = sorted(
+            summary_by_algorithm.items(),
+            key=lambda entry: (
+                -float(entry[1].get("mean_value", 0.0)),
+                -self._percentage_value(entry[1].get("optimal_rate", "--")),
+                float(entry[1].get("mean_time_seconds", 0.0)),
+            ),
+        )
+        for rank, (variant, variant_summary) in enumerate(comparison_rows, start=1):
+            self._append_row(self.algorithm_comparison_table, [
+                rank, variant, variant_summary.get("best_value", "--"),
+                variant_summary.get("mean_value", "--"),
+                variant_summary.get("std_value", "--"),
+                variant_summary.get("mean_time", "--"),
+                variant_summary.get("optimal_rate", "--"),
+                variant_summary.get("feasibility_rate", "--"),
+            ])
+            self._add_algorithm_result_tab(
+                variant, grouped_runs.get(variant, []), variant_summary
+            )
+
+        dataset_name = data.get("dataset", "--")
+        self.ranking_table.setRowCount(0)
+        for variant, variant_summary in comparison_rows:
+            self._append_row(self.ranking_table, [
+                dataset_name, variant, variant_summary.get("mean_value", "--"),
+                variant_summary.get("mean_gap", "--"),
+                variant_summary.get("mean_time", "--"),
+                variant_summary.get("optimal_rate", "--"),
+                variant_summary.get("feasibility_rate", "--"),
+            ])
+
+        best_run = data.get("best_run", {})
+        if best_run:
+            self.details.setPlainText(self._run_details_text(best_run))
+        self.overview_kpis["runs"].setText(str(self._run_counter))
+        self.overview_kpis["experiments"].setText(str(self._experiment_counter))
+        if best_run:
+            self.overview_kpis["best"].setText(str(best_run.get("best_value", "--")))
+        self.status_label.setText(f"Experiment batch completed: {len(runs)} run(s).")
+        self.navigate("algorithms")
+        self.tabs.setCurrentWidget(self.results_tab)
+
+    @staticmethod
+    def _percentage_value(value):
+        try:
+            return float(str(value).rstrip("%"))
+        except (TypeError, ValueError):
+            return 0.0
+
+    def show_full_benchmark_results(self, data):
+        """Show per-dataset benchmark results without mixing objective scales."""
+        self.set_benchmark_running(False)
+        self.ranking_table.setRowCount(0)
+        for row in data.get("summary", []):
+            mean_gap = row.get("mean_gap")
+            optimal_rate = row.get("optimal_rate")
+            self._append_row(self.ranking_table, [
+                row.get("dataset", "--"),
+                row.get("algorithm", "--"),
+                f'{row.get("mean_value", 0.0):.2f}',
+                "--" if mean_gap is None else f"{mean_gap:.2f}%",
+                f'{row.get("mean_time", 0.0):.6f}s',
+                "--" if optimal_rate is None else f"{100 * optimal_rate:.1f}%",
+                "Yes" if row.get("all_feasible") else "No",
+            ])
+
+        total_runs = len(data.get("runs", []))
         for run in data.get("runs", []):
-            self._append_row(self.results_table, [run.get("run", "--"), run.get("algorithm", "--"), run.get("best_value", "--"),
-                run.get("weight", "--"), run.get("time", "--"), run.get("seed", "--"), run.get("status", "COMPLETED")])
-        self.status_label.setText("Experiment batch completed."); self.navigate("algorithms"); self.tabs.setCurrentWidget(self.results_tab)
+            self._run_counter += 1
+            status = (
+                "INFEASIBLE" if not run.get("feasible")
+                else "OPTIMAL" if run.get("is_optimal")
+                else "COMPLETED"
+            )
+            self._append_row(self.global_history_table, [
+                f"SESSION-{self._run_counter:04d}",
+                run.get("algorithm", "--"),
+                run.get("dataset", "--"),
+                run.get("run", "--"),
+                run.get("best_value", "--"),
+                f'{float(run.get("exec_time", 0.0)):.6f}',
+                "--",
+                status,
+            ])
+        self.overview_kpis["runs"].setText(str(self._run_counter))
+        self._experiment_counter += 1
+        self.overview_kpis["experiments"].setText(str(self._experiment_counter))
+        self.overview_kpis["best"].setText("See dataset table")
+        self.full_benchmark_status.setText(
+            f'Completed: {data.get("dataset_count", 0)} datasets, '
+            f'{total_runs} runs. Results are grouped by dataset and algorithm.'
+        )
+        self.navigate("overview")
 
     def show_error(self, message):
-        self.set_running(False); self.status_label.setText("Experiment error.")
+        if self._full_benchmark_active:
+            self.full_benchmark_progress.setVisible(False)
+            self.full_benchmark_status.setText("Benchmark failed.")
+            self._full_benchmark_active = False
+        self.set_running(False)
+        self.status_label.setText("Experiment error.")
         QMessageBox.critical(self, "Execution Error", str(message))
 
     def show_warning(self, message): QMessageBox.warning(self, "Warning", str(message))
-
-    def show_woa_not_connected(self):
-        QMessageBox.information(self, "WOA not connected", "The WOA interface is ready, but the current MainController does not yet dispatch selected variants and run count to the WOA experiment runner.")
 
     def set_status(self, message): self.status_label.setText(str(message))
