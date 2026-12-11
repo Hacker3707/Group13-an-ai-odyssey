@@ -243,5 +243,54 @@ class TestBinaryWOAVariants(unittest.TestCase):
                 )
 
 
+def test_best_whale_information(self):
+    """Check whether best whale information is preserved."""
+
+    for solver_cls in self.solvers:
+        with self.subTest(solver=solver_cls.__name__):
+
+            solver = self.create_solver(solver_cls)
+            result = solver.solve(self.instance)
+
+            metadata = result.metadata
+
+            best_solution = np.array(
+                metadata["best_solution"],
+                dtype=np.int8
+            )
+
+            best_position = np.array(
+                metadata["best_position"]
+            )
+
+            # Check dimensions
+            self.assertEqual(
+                len(best_solution),
+                self.instance.n
+            )
+
+            self.assertEqual(
+                len(best_position),
+                self.instance.n
+            )
+
+            # Check binary values
+            self.assertTrue(
+                np.all(np.isin(best_solution, [0, 1]))
+            )
+
+            # Check feasibility
+            self.assertLessEqual(
+                self.instance.weight(best_solution),
+                self.instance.C
+            )
+
+            # Check objective value
+            self.assertEqual(
+                self.instance.value(best_solution),
+                result.best_value
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
