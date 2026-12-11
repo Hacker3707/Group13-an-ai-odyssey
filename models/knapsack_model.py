@@ -17,9 +17,11 @@ class KnapsackModel:
         "Binary Vector WOA",
         "IBWOA-1 V-shaped",
         "IBWOA-2 Two-stage Repair",
-        "IBWOA-3 Nonlinear + Mutation",
+        "IBWOA-3A Nonlinear Convergence",
+        "IBWOA-3B Bit Mutation",
+        "IBWOA-3C Nonlinear + Mutation",
         "IBWOA-4 Combined",
-        "IBWOA-5 Repair + Nonlinear",
+        "IBWOA-5 Repair + Nonlinear + Mutation",
         "IBWOA-6 Restart",
         "IBWOA-7 Local Search",
         "IBWOA-8 Vector Coefficients",
@@ -68,7 +70,7 @@ class KnapsackModel:
             "selected_items": result.selected_items,
             "solution": result.solution,
             "exec_time": result.exec_time,
-            "nodes_visited": result.metadata["nodes_visited"],
+            "nodes_visited": result.metadata.get("nodes_visited", 0),
         }
 
     def run_woa_experiment(
@@ -113,6 +115,12 @@ class KnapsackModel:
                             population_size, max_iterations, seed=run_seed
                         )
                     )
+
+                    if variant not in ibwoa_variants:
+                        raise ValueError(
+                            f"Variant '{variant}' is not available in IBWOA builders."
+                        )
+
                     solver = ibwoa_variants[variant]
 
                 result = solver.solve(instance)

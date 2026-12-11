@@ -1,7 +1,9 @@
 import unittest
 from pathlib import Path
 
+from controllers.main_controller import MainController
 from models.knapsack_model import KnapsackModel
+from views.main_window import MainWindow
 
 
 DATASETS = Path(__file__).resolve().parents[1] / "data" / "datasets"
@@ -63,6 +65,23 @@ class TestWOAExperimentModel(unittest.TestCase):
 
         self.assertEqual(len(result["runs"]), len(self.model.WOA_VARIANTS))
         self.assertTrue(all(run["feasible"] for run in result["runs"]))
+        by_variant = {run["variant"]: run["metadata"] for run in result["runs"]}
+        self.assertTrue(by_variant["IBWOA-3A Nonlinear Convergence"]["nonlinear_convergence"])
+        self.assertFalse(by_variant["IBWOA-3A Nonlinear Convergence"]["bit_mutation"])
+        self.assertFalse(by_variant["IBWOA-3B Bit Mutation"]["nonlinear_convergence"])
+        self.assertTrue(by_variant["IBWOA-3B Bit Mutation"]["bit_mutation"])
+        self.assertTrue(by_variant["IBWOA-3C Nonlinear + Mutation"]["nonlinear_convergence"])
+        self.assertTrue(by_variant["IBWOA-3C Nonlinear + Mutation"]["bit_mutation"])
+
+    def test_controller_variant_names_match_model_validation(self):
+        self.assertEqual(
+            set(MainWindow.WOA_VARIANTS),
+            set(MainController.WOA_VARIANT_NAMES),
+        )
+        self.assertEqual(
+            set(MainController.WOA_VARIANT_NAMES.values()),
+            set(self.model.WOA_VARIANTS),
+        )
 
     def test_rejects_empty_or_zero_run_experiments(self):
         with self.assertRaisesRegex(ValueError, "at least one"):
