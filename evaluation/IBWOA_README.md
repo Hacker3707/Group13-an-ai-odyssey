@@ -93,3 +93,74 @@ So với Binary WOA gốc trên cùng bộ dữ liệu và cùng seed (420 cặp
 - **Thời gian chạy của IBWOA thấp hơn BWOA gốc khoảng 4 tới 10 lần.** Lý do không nằm ở ba cơ chế. Bước sửa nghiệm mới cộng dồn trọng lượng, trong khi bản gốc tính lại tổng trọng lượng sau mỗi lần bỏ một vật.
 
 **Đề xuất:** chọn **IBWOA-5 (Two-stage Repair + Nonlinear + Mutation)** làm bản WOA cải tiến chính của đồ án. Đây chưa phải quyết định cuối cùng, nhóm cần thống nhất lại.
+
+---
+
+## Biến thể bổ sung (đề xuất thêm sau #26)
+
+Ba cơ chế mới được thử trên nền IBWOA-5. Bản Coeff Vector WOA của Hà (`algorithms/ibwoa_vectorAC.py`) cũng được đánh giá luôn trong lần chạy này.
+
+| Tham số mới | Cơ chế | Cơ sở |
+| --- | --- | --- |
+| `restart_after=15` | Khởi tạo lại ngẫu nhiên một nửa đàn khi lời giải tốt nhất đứng yên 15 vòng | Lấy lại độ đa dạng khi kẹt, tương tự leo đồi khởi động lại ngẫu nhiên (chương 4) |
+| `local_search=True` | Leo đồi trên lời giải tốt nhất mỗi khi nó đổi: đổi 1 vật đang chọn lấy 1 vật chưa chọn nếu tổng giá trị tăng mà vẫn vừa túi, lặp tới khi hết bước tốt hơn | Leo đồi (hill climbing, chương 4) |
+| `vector_coefficients=True` | A và C là vector, mỗi chiều tự chọn vây mồi hay khám phá | Ý tưởng của bản Coeff Vector WOA |
+
+| Biến thể | Nền | Thêm |
+| --- | --- | --- |
+| IBWOA-6 Restart | IBWOA-5 | Restart |
+| IBWOA-7 Local Search | IBWOA-5 | Local Search |
+| IBWOA-8 Vector Coefficients | IBWOA-5 | Vector Coefficients |
+| IBWOA-9 Restart + Local Search | IBWOA-5 | Restart và Local Search |
+
+Cách chạy:
+
+```bash
+python -m evaluation.benchmark_ibwoa_variants --set extra            # khoảng 20 phút
+python -m evaluation.benchmark_ibwoa_variants --set extra --quick
+```
+
+Kết quả nằm trong `evaluation/results/ibwoa_extra/`. Cấu hình giống phần trên: 21 bộ dữ liệu, 30 cá voi, 100 vòng, 20 lần chạy.
+
+### Kết quả
+
+| Biến thể | Gap TB (%) | Gap lớn nhất (%) | Tỉ lệ đạt tối ưu | Thời gian TB (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Binary WOA gốc | 0,123 | 1,495 | 51,4% | 0,779 |
+| Coeff Vector WOA (Hà) | 0,094 | 1,495 | 53,6% | 0,800 |
+| IBWOA-5 Repair + Nonlinear | 0,015 | 1,319 | 84,5% | 0,192 |
+| IBWOA-6 Restart | 0,017 | 1,495 | 86,0% | 0,195 |
+| IBWOA-7 Local Search | 0,010 | 0,800 | 89,5% | 0,168 |
+| IBWOA-8 Vector Coefficients | 0,029 | 1,495 | 78,6% | 0,213 |
+| **IBWOA-9 Restart + Local Search** | **0,006** | **0,800** | **91,9%** | 0,173 |
+
+So từng cặp trên cùng bộ dữ liệu và cùng seed (420 cặp):
+
+| Biến thể | So với BWOA gốc (thắng / hòa / thua) | So với IBWOA-5 (thắng / hòa / thua) |
+| --- | --- | --- |
+| Coeff Vector WOA (Hà) | 84 / 262 / 74 | 9 / 239 / 172 |
+| IBWOA-6 Restart | 181 / 235 / 4 | 16 / 394 / 10 |
+| IBWOA-7 Local Search | 200 / 212 / 8 | 47 / 360 / 13 |
+| IBWOA-8 Vector Coefficients | 174 / 230 / 16 | 13 / 367 / 40 |
+| **IBWOA-9 Restart + Local Search** | **204 / 213 / 3** | **55 / 353 / 12** |
+
+![Gap theo loại dữ liệu, biến thể bổ sung](results/ibwoa_extra/figures/ibwoa_extra_gap_by_type.png)
+
+### Nhận xét
+
+- **Leo đồi (Local Search) là cơ chế bổ sung có ích nhất.**
+  - So với IBWOA-5: tỉ lệ đạt tối ưu tăng từ 84,5% lên 89,5%, gap lớn nhất giảm từ 1,319% xuống 0,800%. Thắng 47 cặp, thua 13 cặp.
+  - Thời gian không tăng (0,168 so với 0,192 giây), vì leo đồi chỉ chạy trên lời giải tốt nhất và chỉ khi lời giải đó vừa đổi.
+- **Restart đứng riêng gần như không thay đổi gì.**
+  - Hòa IBWOA-5 ở 394/420 cặp.
+  - Hai cơ chế sửa nghiệm và đột biến của IBWOA-5 đã giữ được độ đa dạng, nên khởi tạo lại không giúp thêm nhiều.
+- **Kết hợp Restart và Local Search (IBWOA-9) cho kết quả tốt nhất.**
+  - Gap trung bình 0,006%, tỉ lệ đạt tối ưu 91,9%.
+  - Chỉ thua BWOA gốc 3 trên 420 cặp, thắng IBWOA-5 55 cặp và thua 12 cặp.
+  - Restart tạo điểm xuất phát mới, leo đồi đẩy điểm đó lên tối ưu cục bộ.
+- **Vector Coefficients.**
+  - Trên nền BWOA gốc (bản của Hà): gap trung bình giảm nhẹ từ 0,123% xuống 0,094%, nhưng thắng thua gần ngang nhau (84 thắng, 74 thua).
+  - Thêm vào IBWOA-5 (IBWOA-8) thì kém hơn IBWOA-5: thua 40 cặp, thắng 13 cặp.
+  - Có thể do mỗi chiều chọn vây mồi hay khám phá riêng nên chuỗi bit bị xáo nhiều hơn, làm giảm tác dụng của bước sửa nghiệm.
+
+**Đề xuất cập nhật:** dùng **IBWOA-9 (Two-stage Repair + Nonlinear + Mutation + Restart + Local Search)** làm bản WOA cải tiến chính. Nếu nhóm muốn ít cơ chế hơn để dễ trình bày thì IBWOA-7 gần tốt bằng mà chỉ thêm leo đồi.

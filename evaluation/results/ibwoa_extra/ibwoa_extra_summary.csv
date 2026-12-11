@@ -1,0 +1,169 @@
+﻿dataset,type,n_items,algorithm,runs,ref_value,ref_source,best_value,mean_value,std_value,worst_value,mean_time,mean_work,mean_gap,best_gap,optimal_rate,timeouts,all_feasible,mean_last_improve
+knapsack_n15_strongly_correlated,strongly_correlated,15,Branch and Bound (tham chiếu),1,466,backtracking,466,466.0,0.0,466,0.0001297299999976076,148.0,0.0,0.0,1.0,0,True,
+knapsack_n15_strongly_correlated,strongly_correlated,15,Binary WOA,20,466,backtracking,466,464.65,1.4244112357114604,460,0.15427103249999874,3030.0,0.28969957081545067,0.0,0.35,0,True,13.35
+knapsack_n15_strongly_correlated,strongly_correlated,15,Coeff Vector WOA (Hà),20,466,backtracking,466,465.1,1.4473205733717986,460,0.17754479419999428,3030.0,0.19313304721030042,0.0,0.55,0,True,16.35
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-5 Repair + Nonlinear,20,466,backtracking,466,466.0,0.0,466,0.09147274900000184,3030.0,0.0,0.0,1.0,0,True,4.45
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-6 Restart,20,466,backtracking,466,466.0,0.0,466,0.09392495095000442,3119.25,0.0,0.0,1.0,0,True,3.7
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-7 Local Search,20,466,backtracking,466,466.0,0.0,466,0.09665760715000005,3030.0,0.0,0.0,1.0,0,True,0.1
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-8 Vector Coefficients,20,466,backtracking,466,466.0,0.0,466,0.10990315944999907,3030.0,0.0,0.0,1.0,0,True,2.65
+knapsack_n15_strongly_correlated,strongly_correlated,15,IBWOA-9 Restart + Local Search,20,466,backtracking,466,466.0,0.0,466,0.0920794857000061,3120.0,0.0,0.0,1.0,0,True,0.1
+knapsack_n15_uncorrelated,uncorrelated,15,Branch and Bound (tham chiếu),1,579,backtracking,579,579.0,0.0,579,7.654000000911765e-05,58.0,0.0,0.0,1.0,0,True,
+knapsack_n15_uncorrelated,uncorrelated,15,Binary WOA,20,579,backtracking,579,579.0,0.0,579,0.18896820379999896,3030.0,0.0,0.0,1.0,0,True,11.8
+knapsack_n15_uncorrelated,uncorrelated,15,Coeff Vector WOA (Hà),20,579,backtracking,579,578.6,1.7888543819998344,571,0.20532399630000242,3030.0,0.0690846286701209,0.0,0.95,0,True,5.75
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-5 Repair + Nonlinear,20,579,backtracking,579,579.0,0.0,579,0.09066834880000271,3030.0,0.0,0.0,1.0,0,True,1.75
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-6 Restart,20,579,backtracking,579,579.0,0.0,579,0.09169012400000157,3120.0,0.0,0.0,1.0,0,True,1.75
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-7 Local Search,20,579,backtracking,579,579.0,0.0,579,0.095874563000001,3030.0,0.0,0.0,1.0,0,True,0.15
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-8 Vector Coefficients,20,579,backtracking,579,579.0,0.0,579,0.11158759714999604,3030.0,0.0,0.0,1.0,0,True,4.5
+knapsack_n15_uncorrelated,uncorrelated,15,IBWOA-9 Restart + Local Search,20,579,backtracking,579,579.0,0.0,579,0.09215229794999687,3120.0,0.0,0.0,1.0,0,True,0.15
+knapsack_n15_weakly_correlated,weakly_correlated,15,Branch and Bound (tham chiếu),1,500,backtracking,500,500.0,0.0,500,0.00020165899999824433,373.0,0.0,0.0,1.0,0,True,
+knapsack_n15_weakly_correlated,weakly_correlated,15,Binary WOA,20,500,backtracking,500,497.9,2.789076436460841,493,0.17126855419999884,3030.0,0.42000000000000004,0.0,0.6,0,True,18.8
+knapsack_n15_weakly_correlated,weakly_correlated,15,Coeff Vector WOA (Hà),20,500,backtracking,500,498.95,1.4680814547887968,497,0.19985416995000094,3030.0,0.21000000000000002,0.0,0.65,0,True,8.1
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-5 Repair + Nonlinear,20,500,backtracking,500,499.2,1.6415653633362566,496,0.0929369747499976,3030.0,0.16,0.0,0.8,0,True,10.0
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-6 Restart,20,500,backtracking,500,500.0,0.0,500,0.09568675005000102,3117.0,0.0,0.0,1.0,0,True,15.5
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-7 Local Search,20,500,backtracking,500,499.25,1.5517392618742658,496,0.09030920875000134,3030.0,0.15,0.0,0.8,0,True,12.35
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-8 Vector Coefficients,20,500,backtracking,500,499.0,1.7770466332772654,496,0.11153963664999651,3030.0,0.2,0.0,0.75,0,True,10.3
+knapsack_n15_weakly_correlated,weakly_correlated,15,IBWOA-9 Restart + Local Search,20,500,backtracking,500,499.65,1.0894228312566074,496,0.09240486044999585,3115.5,0.06999999999999999,0.0,0.9,0,True,23.1
+knapsack_n25_strongly_correlated,strongly_correlated,25,Branch and Bound (tham chiếu),1,737,backtracking,737,737.0,0.0,737,0.0015866140000184714,483.0,0.0,0.0,1.0,0,True,
+knapsack_n25_strongly_correlated,strongly_correlated,25,Binary WOA,20,737,backtracking,737,736.45,1.637552731171819,730,0.19845357760000013,3030.0,0.07462686567164178,0.0,0.85,0,True,12.95
+knapsack_n25_strongly_correlated,strongly_correlated,25,Coeff Vector WOA (Hà),20,737,backtracking,737,736.3,2.0026298499197273,730,0.23016118634999713,3030.0,0.09497964721845319,0.0,0.85,0,True,7.45
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-5 Repair + Nonlinear,20,737,backtracking,737,737.0,0.0,737,0.09861685770000009,3030.0,0.0,0.0,1.0,0,True,3.1
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-6 Restart,20,737,backtracking,737,737.0,0.0,737,0.09699288725000202,3120.0,0.0,0.0,1.0,0,True,3.1
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-7 Local Search,20,737,backtracking,737,737.0,0.0,737,0.09165949170000261,3030.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-8 Vector Coefficients,20,737,backtracking,737,736.7,1.3416407864998747,731,0.11343170160000113,3030.0,0.04070556309362279,0.0,0.95,0,True,3.55
+knapsack_n25_strongly_correlated,strongly_correlated,25,IBWOA-9 Restart + Local Search,20,737,backtracking,737,737.0,0.0,737,0.09871093160000158,3120.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n25_uncorrelated,uncorrelated,25,Branch and Bound (tham chiếu),1,1137,backtracking,1137,1137.0,0.0,1137,0.00011462800000572315,92.0,0.0,0.0,1.0,0,True,
+knapsack_n25_uncorrelated,uncorrelated,25,Binary WOA,20,1137,backtracking,1137,1126.65,7.8356472879432815,1120,0.2145064970500016,3030.0,0.9102902374670185,0.0,0.35,0,True,30.25
+knapsack_n25_uncorrelated,uncorrelated,25,Coeff Vector WOA (Hà),20,1137,backtracking,1137,1133.05,7.037306601998116,1120,0.242650296350007,3030.0,0.34740545294635006,0.0,0.75,0,True,11.7
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-5 Repair + Nonlinear,20,1137,backtracking,1137,1136.25,3.35410196624969,1122,0.09937996109999574,3030.0,0.06596306068601583,0.0,0.95,0,True,17.05
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-6 Restart,20,1137,backtracking,1137,1133.7,6.7831059490317225,1120,0.10305504315000177,3115.5,0.29023746701846964,0.0,0.8,0,True,12.7
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-7 Local Search,20,1137,backtracking,1137,1137.0,0.0,1137,0.100728293450004,3030.0,0.0,0.0,1.0,0,True,1.15
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-8 Vector Coefficients,20,1137,backtracking,1137,1134.55,5.995392968113492,1120,0.11472536135001406,3030.0,0.21547933157431837,0.0,0.85,0,True,14.05
+knapsack_n25_uncorrelated,uncorrelated,25,IBWOA-9 Restart + Local Search,20,1137,backtracking,1137,1137.0,0.0,1137,0.09685444075000191,3119.25,0.0,0.0,1.0,0,True,1.15
+knapsack_n25_weakly_correlated,weakly_correlated,25,Branch and Bound (tham chiếu),1,717,backtracking,717,717.0,0.0,717,9.380200003761274e-05,45.0,0.0,0.0,1.0,0,True,
+knapsack_n25_weakly_correlated,weakly_correlated,25,Binary WOA,20,717,backtracking,717,717.0,0.0,717,0.24364740330000245,3030.0,0.0,0.0,1.0,0,True,1.1
+knapsack_n25_weakly_correlated,weakly_correlated,25,Coeff Vector WOA (Hà),20,717,backtracking,717,717.0,0.0,717,0.28582243154999676,3030.0,0.0,0.0,1.0,0,True,3.25
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-5 Repair + Nonlinear,20,717,backtracking,717,717.0,0.0,717,0.10030199139999638,3030.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-6 Restart,20,717,backtracking,717,717.0,0.0,717,0.10193387565000478,3120.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-7 Local Search,20,717,backtracking,717,717.0,0.0,717,0.09875782320000041,3030.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-8 Vector Coefficients,20,717,backtracking,717,717.0,0.0,717,0.11840502340000114,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n25_weakly_correlated,weakly_correlated,25,IBWOA-9 Restart + Local Search,20,717,backtracking,717,717.0,0.0,717,0.10082020754999803,3120.0,0.0,0.0,1.0,0,True,0.85
+knapsack_n35_strongly_correlated,strongly_correlated,35,Branch and Bound (tham chiếu),1,1011,backtracking,1011,1011.0,0.0,1011,0.005627072999971006,14400.0,0.0,0.0,1.0,0,True,
+knapsack_n35_strongly_correlated,strongly_correlated,35,Binary WOA,20,1011,backtracking,1011,1010.9,0.4472135954999626,1009,0.235743541949995,3030.0,0.009891196834817012,0.0,0.95,0,True,13.85
+knapsack_n35_strongly_correlated,strongly_correlated,35,Coeff Vector WOA (Hà),20,1011,backtracking,1011,1010.6,0.9403246919632576,1008,0.2429445083500042,3030.0,0.039564787339268055,0.0,0.8,0,True,22.2
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-5 Repair + Nonlinear,20,1011,backtracking,1011,1011.0,0.0,1011,0.10300983925000366,3030.0,0.0,0.0,1.0,0,True,5.55
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-6 Restart,20,1011,backtracking,1011,1011.0,0.0,1011,0.10675664975000813,3118.5,0.0,0.0,1.0,0,True,4.75
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-7 Local Search,20,1011,backtracking,1011,1011.0,0.0,1011,0.09973998885000412,3030.0,0.0,0.0,1.0,0,True,3.45
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-8 Vector Coefficients,20,1011,backtracking,1011,1010.95,0.22360679775001027,1010,0.12054565104999426,3030.0,0.004945598417408506,0.0,0.95,0,True,9.9
+knapsack_n35_strongly_correlated,strongly_correlated,35,IBWOA-9 Restart + Local Search,20,1011,backtracking,1011,1011.0,0.0,1011,0.10208240234999551,3119.25,0.0,0.0,1.0,0,True,2.95
+knapsack_n35_uncorrelated,uncorrelated,35,Branch and Bound (tham chiếu),1,1328,backtracking,1328,1328.0,0.0,1328,0.00014027399998894907,81.0,0.0,0.0,1.0,0,True,
+knapsack_n35_uncorrelated,uncorrelated,35,Binary WOA,20,1328,backtracking,1328,1328.0,0.0,1328,0.28279273745000066,3030.0,0.0,0.0,1.0,0,True,1.05
+knapsack_n35_uncorrelated,uncorrelated,35,Coeff Vector WOA (Hà),20,1328,backtracking,1328,1328.0,0.0,1328,0.3226563005500026,3030.0,0.0,0.0,1.0,0,True,1.3
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-5 Repair + Nonlinear,20,1328,backtracking,1328,1328.0,0.0,1328,0.10849418099999468,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-6 Restart,20,1328,backtracking,1328,1328.0,0.0,1328,0.10996777300000246,3120.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-7 Local Search,20,1328,backtracking,1328,1328.0,0.0,1328,0.10526126630000476,3030.0,0.0,0.0,1.0,0,True,0.9
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-8 Vector Coefficients,20,1328,backtracking,1328,1328.0,0.0,1328,0.13015585594999948,3030.0,0.0,0.0,1.0,0,True,1.1
+knapsack_n35_uncorrelated,uncorrelated,35,IBWOA-9 Restart + Local Search,20,1328,backtracking,1328,1328.0,0.0,1328,0.10308350955000378,3120.0,0.0,0.0,1.0,0,True,0.9
+knapsack_n35_weakly_correlated,weakly_correlated,35,Branch and Bound (tham chiếu),1,938,backtracking,938,938.0,0.0,938,0.0003180510000220238,340.0,0.0,0.0,1.0,0,True,
+knapsack_n35_weakly_correlated,weakly_correlated,35,Binary WOA,20,938,backtracking,938,936.95,2.704285098641917,929,0.3129677584499973,3030.0,0.11194029850746268,0.0,0.85,0,True,15.05
+knapsack_n35_weakly_correlated,weakly_correlated,35,Coeff Vector WOA (Hà),20,938,backtracking,938,935.95,3.605186322654148,925,0.3113550083999968,3030.0,0.21855010660980811,0.0,0.65,0,True,19.8
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-5 Repair + Nonlinear,20,938,backtracking,938,938.0,0.0,938,0.10868603499999666,3030.0,0.0,0.0,1.0,0,True,3.7
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-6 Restart,20,938,backtracking,938,938.0,0.0,938,0.1106014405499991,3120.0,0.0,0.0,1.0,0,True,3.95
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-7 Local Search,20,938,backtracking,938,937.9,0.44721359549994955,936,0.10818850155000917,3030.0,0.010660980810234541,0.0,0.95,0,True,6.1
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-8 Vector Coefficients,20,938,backtracking,938,937.9,0.44721359549994316,936,0.12702252769999517,3030.0,0.010660980810234541,0.0,0.95,0,True,4.6
+knapsack_n35_weakly_correlated,weakly_correlated,35,IBWOA-9 Restart + Local Search,20,938,backtracking,938,937.9,0.44721359549994955,936,0.11250636169999098,3119.25,0.010660980810234541,0.0,0.95,0,True,7.45
+knapsack_n50_strongly_correlated,strongly_correlated,50,Branch and Bound (tham chiếu),1,1713,backtracking,1713,1713.0,0.0,1713,0.005140848999985792,12838.0,0.0,0.0,1.0,0,True,
+knapsack_n50_strongly_correlated,strongly_correlated,50,Binary WOA,20,1713,backtracking,1713,1712.35,0.9333020044867482,1709,0.3095443119000009,3030.0,0.03794512551079977,0.0,0.5,0,True,19.5
+knapsack_n50_strongly_correlated,strongly_correlated,50,Coeff Vector WOA (Hà),20,1713,backtracking,1713,1712.35,2.230765740608728,1703,0.3069927881500064,3030.0,0.03794512551079976,0.0,0.8,0,True,24.4
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-5 Repair + Nonlinear,20,1713,backtracking,1713,1713.0,0.0,1713,0.12065730169999825,3030.0,0.0,0.0,1.0,0,True,4.5
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-6 Restart,20,1713,backtracking,1713,1713.0,0.0,1713,0.12152427974999398,3118.5,0.0,0.0,1.0,0,True,4.5
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-7 Local Search,20,1713,backtracking,1713,1713.0,0.0,1713,0.11151147500000605,3030.0,0.0,0.0,1.0,0,True,1.4
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-8 Vector Coefficients,20,1713,backtracking,1713,1713.0,0.0,1713,0.13757987829999935,3030.0,0.0,0.0,1.0,0,True,7.25
+knapsack_n50_strongly_correlated,strongly_correlated,50,IBWOA-9 Restart + Local Search,20,1713,backtracking,1713,1713.0,0.0,1713,0.1113807824499986,3120.0,0.0,0.0,1.0,0,True,1.4
+knapsack_n50_uncorrelated,uncorrelated,50,Branch and Bound (tham chiếu),1,2183,backtracking,2183,2183.0,0.0,2183,0.00026082199997290445,205.0,0.0,0.0,1.0,0,True,
+knapsack_n50_uncorrelated,uncorrelated,50,Binary WOA,20,2183,backtracking,2183,2176.8,3.3023117899276233,2175,0.3583866271999995,3030.0,0.28401282638570774,0.0,0.2,0,True,34.1
+knapsack_n50_uncorrelated,uncorrelated,50,Coeff Vector WOA (Hà),20,2183,backtracking,2183,2175.35,5.650104796419853,2163,0.34695582814999854,3030.0,0.35043518094365556,0.0,0.2,0,True,22.55
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-5 Repair + Nonlinear,20,2183,backtracking,2183,2182.4,0.9403246919632265,2181,0.11783115694999254,3030.0,0.027485112230874943,0.0,0.7,0,True,22.45
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-6 Restart,20,2183,backtracking,2183,2182.8,0.6155870112510738,2181,0.11973284295000042,3116.25,0.009161704076958314,0.0,0.9,0,True,30.95
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-7 Local Search,20,2183,backtracking,2183,2182.5,0.8885233166386095,2181,0.11452372765000121,3030.0,0.022904260192395786,0.0,0.75,0,True,21.6
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-8 Vector Coefficients,20,2183,backtracking,2183,2182.7,0.7326950970650179,2181,0.13432148545001327,3030.0,0.013742556115437472,0.0,0.85,0,True,20.5
+knapsack_n50_uncorrelated,uncorrelated,50,IBWOA-9 Restart + Local Search,20,2183,backtracking,2183,2182.5,0.8885233166386504,2181,0.12012672534999921,3115.5,0.022904260192395786,0.0,0.75,0,True,21.3
+knapsack_n50_weakly_correlated,weakly_correlated,50,Branch and Bound (tham chiếu),1,1404,backtracking,1404,1404.0,0.0,1404,0.00032612100000051214,360.0,0.0,0.0,1.0,0,True,
+knapsack_n50_weakly_correlated,weakly_correlated,50,Binary WOA,20,1404,backtracking,1404,1402.3,3.510885328442611,1392,0.3950475122,3030.0,0.12108262108262109,0.0,0.75,0,True,23.35
+knapsack_n50_weakly_correlated,weakly_correlated,50,Coeff Vector WOA (Hà),20,1404,backtracking,1404,1402.55,2.1144863753590326,1398,0.4236194477500078,3030.0,0.10327635327635329,0.0,0.6,0,True,15.6
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-5 Repair + Nonlinear,20,1404,backtracking,1404,1404.0,0.0,1404,0.12332104380000146,3030.0,0.0,0.0,1.0,0,True,5.05
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-6 Restart,20,1404,backtracking,1404,1404.0,0.0,1404,0.1260360066499942,3119.25,0.0,0.0,1.0,0,True,4.9
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-7 Local Search,20,1404,backtracking,1404,1404.0,0.0,1404,0.11608287579999228,3030.0,0.0,0.0,1.0,0,True,3.6
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-8 Vector Coefficients,20,1404,backtracking,1404,1404.0,0.0,1404,0.13790857704999554,3030.0,0.0,0.0,1.0,0,True,5.4
+knapsack_n50_weakly_correlated,weakly_correlated,50,IBWOA-9 Restart + Local Search,20,1404,backtracking,1404,1404.0,0.0,1404,0.12055686909999963,3120.0,0.0,0.0,1.0,0,True,3.65
+knapsack_n100_strongly_correlated,strongly_correlated,100,Branch and Bound (tham chiếu),1,3079,backtracking,3079,3079.0,0.0,3079,0.0016783469999950285,2966.0,0.0,0.0,1.0,0,True,
+knapsack_n100_strongly_correlated,strongly_correlated,100,Binary WOA,20,3079,backtracking,3079,3077.2,2.0925934551224104,3069,0.4834576560000016,3030.0,0.058460539136083144,0.0,0.2,0,True,35.8
+knapsack_n100_strongly_correlated,strongly_correlated,100,Coeff Vector WOA (Hà),20,3079,backtracking,3079,3077.6,0.8207826816680864,3077,0.5049338977000047,3030.0,0.04546930821695355,0.0,0.2,0,True,39.5
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-5 Repair + Nonlinear,20,3079,backtracking,3079,3078.9,0.44721359549996387,3077,0.1636390677999998,3030.0,0.003247807729782397,0.0,0.95,0,True,7.6
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-6 Restart,20,3079,backtracking,3079,3079.0,0.0,3079,0.18191658929999904,3117.75,0.0,0.0,1.0,0,True,9.05
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-7 Local Search,20,3079,backtracking,3079,3079.0,0.0,3079,0.13795400964999657,3030.0,0.0,0.0,1.0,0,True,1.25
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-8 Vector Coefficients,20,3079,backtracking,3079,3077.95,3.068944615438872,3069,0.18136366790000694,3030.0,0.034101981162715164,0.0,0.85,0,True,21.0
+knapsack_n100_strongly_correlated,strongly_correlated,100,IBWOA-9 Restart + Local Search,20,3079,backtracking,3079,3079.0,0.0,3079,0.13731926199999975,3120.0,0.0,0.0,1.0,0,True,1.25
+knapsack_n100_uncorrelated,uncorrelated,100,Branch and Bound (tham chiếu),1,4077,backtracking,4077,4077.0,0.0,4077,0.0006094280000183971,409.0,0.0,0.0,1.0,0,True,
+knapsack_n100_uncorrelated,uncorrelated,100,Binary WOA,20,4077,backtracking,4075,4074.6,1.2311740225022756,4071,0.572426114000001,3030.0,0.05886681383370125,0.04905567819475104,0.0,0,True,23.6
+knapsack_n100_uncorrelated,uncorrelated,100,Coeff Vector WOA (Hà),20,4077,backtracking,4075,4074.6,1.2311740225022463,4071,0.6131072691500009,3030.0,0.05886681383370125,0.04905567819475104,0.0,0,True,23.4
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-5 Repair + Nonlinear,20,4077,backtracking,4075,4075.0,0.0,4075,0.16048767039999062,3030.0,0.04905567819475104,0.04905567819475104,0.0,0,True,7.8
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-6 Restart,20,4077,backtracking,4075,4075.0,0.0,4075,0.16356854969998835,3115.5,0.04905567819475104,0.04905567819475104,0.0,0,True,7.8
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-7 Local Search,20,4077,backtracking,4077,4076.35,0.4893604849295958,4076,0.13048119949997386,3030.0,0.01594309541329409,0.0,0.35,0,True,1.9
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-8 Vector Coefficients,20,4077,backtracking,4075,4075.0,0.0,4075,0.1794327097500002,3030.0,0.04905567819475104,0.04905567819475104,0.0,0,True,10.25
+knapsack_n100_uncorrelated,uncorrelated,100,IBWOA-9 Restart + Local Search,20,4077,backtracking,4077,4076.45,0.5104177855339942,4076,0.1369837772999915,3119.25,0.013490311503556535,0.0,0.45,0,True,8.9
+knapsack_n100_weakly_correlated,weakly_correlated,100,Branch and Bound (tham chiếu),1,2712,backtracking,2712,2712.0,0.0,2712,0.0011154940000324132,1762.0,0.0,0.0,1.0,0,True,
+knapsack_n100_weakly_correlated,weakly_correlated,100,Binary WOA,20,2712,backtracking,2712,2708.65,2.300457620378685,2705,0.7693764438999893,3030.0,0.12352507374631268,0.0,0.1,0,True,40.85
+knapsack_n100_weakly_correlated,weakly_correlated,100,Coeff Vector WOA (Hà),20,2712,backtracking,2712,2709.35,1.7851728502482562,2705,0.75676372074999,3030.0,0.09771386430678466,0.0,0.15,0,True,40.7
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-5 Repair + Nonlinear,20,2712,backtracking,2712,2711.8,0.41039134083403545,2711,0.16342106959999114,3030.0,0.007374631268436578,0.0,0.8,0,True,9.9
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-6 Restart,20,2712,backtracking,2712,2711.8,0.4103913408340347,2711,0.1687580495499958,3117.75,0.007374631268436578,0.0,0.8,0,True,10.15
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-7 Local Search,20,2712,backtracking,2712,2711.8,0.4103913408340382,2711,0.1562171232499736,3030.0,0.007374631268436578,0.0,0.8,0,True,11.5
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-8 Vector Coefficients,20,2712,backtracking,2712,2711.35,0.812727700887312,2709,0.17694764910000343,3030.0,0.023967551622418877,0.0,0.5,0,True,29.35
+knapsack_n100_weakly_correlated,weakly_correlated,100,IBWOA-9 Restart + Local Search,20,2712,backtracking,2712,2711.95,0.22360679775005746,2711,0.1610956385500117,3114.75,0.0018436578171091445,0.0,0.95,0,True,14.9
+knapsack_n200_strongly_correlated,strongly_correlated,200,Branch and Bound (tham chiếu),1,6323,dp_reference,6323,6323.0,0.0,6323,30.000073205000035,84641946.0,0.0,0.0,1.0,1,True,
+knapsack_n200_strongly_correlated,strongly_correlated,200,Binary WOA,20,6323,dp_reference,6323,6323.0,0.0,6323,0.9083949134999898,3030.0,0.0,0.0,1.0,0,True,10.25
+knapsack_n200_strongly_correlated,strongly_correlated,200,Coeff Vector WOA (Hà),20,6323,dp_reference,6323,6322.4,2.233712981609449,6313,0.925771386649967,3030.0,0.009489166534872688,0.0,0.85,0,True,26.5
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-5 Repair + Nonlinear,20,6323,dp_reference,6323,6323.0,0.0,6323,0.2331912839000097,3030.0,0.0,0.0,1.0,0,True,7.5
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-6 Restart,20,6323,dp_reference,6323,6323.0,0.0,6323,0.23624743470001022,3116.25,0.0,0.0,1.0,0,True,8.35
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-7 Local Search,20,6323,dp_reference,6323,6323.0,0.0,6323,0.18669484010001156,3030.0,0.0,0.0,1.0,0,True,1.05
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-8 Vector Coefficients,20,6323,dp_reference,6323,6323.0,0.0,6323,0.26790601034999784,3030.0,0.0,0.0,1.0,0,True,11.05
+knapsack_n200_strongly_correlated,strongly_correlated,200,IBWOA-9 Restart + Local Search,20,6323,dp_reference,6323,6323.0,0.0,6323,0.19171960925001486,3120.0,0.0,0.0,1.0,0,True,1.05
+knapsack_n200_uncorrelated,uncorrelated,200,Branch and Bound (tham chiếu),1,7725,backtracking,7725,7725.0,0.0,7725,0.0017405800000460658,856.0,0.0,0.0,1.0,0,True,
+knapsack_n200_uncorrelated,uncorrelated,200,Binary WOA,20,7725,backtracking,7722,7721.85,0.6708203932499585,7719,1.0957618599,3030.0,0.040776699029126215,0.03883495145631068,0.0,0,True,20.35
+knapsack_n200_uncorrelated,uncorrelated,200,Coeff Vector WOA (Hà),20,7725,backtracking,7724,7722.15,0.6708203932499656,7721,1.1316198470499956,3030.0,0.036893203883495145,0.012944983818770225,0.0,0,True,44.75
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-5 Repair + Nonlinear,20,7725,backtracking,7725,7724.7,0.47016234598162837,7724,0.23351650844999766,3030.0,0.003883495145631068,0.0,0.7,0,True,12.65
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-6 Restart,20,7725,backtracking,7725,7724.6,0.5026246899500462,7724,0.2424814273999914,3117.0,0.00517799352750809,0.0,0.6,0,True,14.6
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-7 Local Search,20,7725,backtracking,7725,7724.7,0.47016234598168316,7724,0.2044558551500188,3030.0,0.003883495145631068,0.0,0.7,0,True,16.35
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-8 Vector Coefficients,20,7725,backtracking,7725,7724.3,0.4701623459815627,7724,0.2656441227000016,3030.0,0.009061488673139158,0.0,0.3,0,True,19.5
+knapsack_n200_uncorrelated,uncorrelated,200,IBWOA-9 Restart + Local Search,20,7725,backtracking,7725,7724.7,0.4701623459815198,7724,0.21110841015000686,3117.75,0.003883495145631068,0.0,0.7,0,True,14.6
+knapsack_n200_weakly_correlated,weakly_correlated,200,Branch and Bound (tham chiếu),1,5603,backtracking,5603,5603.0,0.0,5603,0.001902194000081181,1466.0,0.0,0.0,1.0,0,True,
+knapsack_n200_weakly_correlated,weakly_correlated,200,Binary WOA,20,5603,backtracking,5602,5601.95,0.22360679774998246,5601,1.369384724999992,3030.0,0.018739960735320364,0.01784758165268606,0.0,0,True,24.7
+knapsack_n200_weakly_correlated,weakly_correlated,200,Coeff Vector WOA (Hà),20,5603,backtracking,5602,5601.65,1.0894228312565395,5598,1.3857009864499958,3030.0,0.024094235231126183,0.01784758165268606,0.0,0,True,38.55
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-5 Repair + Nonlinear,20,5603,backtracking,5603,5603.0,0.0,5603,0.24429024774998992,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-6 Restart,20,5603,backtracking,5603,5603.0,0.0,5603,0.25461354375000267,3120.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-7 Local Search,20,5603,backtracking,5603,5603.0,0.0,5603,0.24596825565002972,3030.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-8 Vector Coefficients,20,5603,backtracking,5603,5603.0,0.0,5603,0.26516525395000484,3030.0,0.0,0.0,1.0,0,True,1.4
+knapsack_n200_weakly_correlated,weakly_correlated,200,IBWOA-9 Restart + Local Search,20,5603,backtracking,5603,5603.0,0.0,5603,0.2567031244999839,3120.0,0.0,0.0,1.0,0,True,1.0
+knapsack_n500_strongly_correlated,strongly_correlated,500,Branch and Bound (tham chiếu),1,15711,dp_reference,15711,15711.0,0.0,15711,30.000090505000003,73764933.0,0.0,0.0,1.0,1,True,
+knapsack_n500_strongly_correlated,strongly_correlated,500,Binary WOA,20,15711,dp_reference,15711,15711.0,0.0,15711,2.08320539095003,3030.0,0.0,0.0,1.0,0,True,6.05
+knapsack_n500_strongly_correlated,strongly_correlated,500,Coeff Vector WOA (Hà),20,15711,dp_reference,15711,15711.0,0.0,15711,2.0624796783999897,3030.0,0.0,0.0,1.0,0,True,9.75
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-5 Repair + Nonlinear,20,15711,dp_reference,15711,15711.0,0.0,15711,0.5173250408000001,3030.0,0.0,0.0,1.0,0,True,6.7
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-6 Restart,20,15711,dp_reference,15711,15711.0,0.0,15711,0.5171899995999751,3117.75,0.0,0.0,1.0,0,True,6.7
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-7 Local Search,20,15711,dp_reference,15711,15711.0,0.0,15711,0.3471545814500132,3030.0,0.0,0.0,1.0,0,True,1.1
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-8 Vector Coefficients,20,15711,dp_reference,15711,15711.0,0.0,15711,0.5485473941999885,3030.0,0.0,0.0,1.0,0,True,10.95
+knapsack_n500_strongly_correlated,strongly_correlated,500,IBWOA-9 Restart + Local Search,20,15711,dp_reference,15711,15711.0,0.0,15711,0.36624687879999557,3120.0,0.0,0.0,1.0,0,True,1.1
+knapsack_n500_uncorrelated,uncorrelated,500,Branch and Bound (tham chiếu),1,19929,backtracking,19929,19929.0,0.0,19929,0.01143648899994787,3679.0,0.0,0.0,1.0,0,True,
+knapsack_n500_uncorrelated,uncorrelated,500,Binary WOA,20,19929,backtracking,19929,19926.95,0.825577947482441,19925,2.6343501162000225,3030.0,0.010286517135832205,0.0,0.05,0,True,27.95
+knapsack_n500_uncorrelated,uncorrelated,500,Coeff Vector WOA (Hà),20,19929,backtracking,19929,19926.6,1.2311740225020555,19925,2.6681573526499847,3030.0,0.012042751768779166,0.0,0.1,0,True,47.0
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-5 Repair + Nonlinear,20,19929,backtracking,19929,19928.05,0.2236067977498213,19928,0.5198832570499803,3030.0,0.0047669225751417535,0.0,0.05,0,True,32.85
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-6 Restart,20,19929,backtracking,19929,19928.05,0.2236067977498592,19928,0.5270921185999896,3110.25,0.0047669225751417535,0.0,0.05,0,True,24.9
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-7 Local Search,20,19929,backtracking,19929,19928.7,0.47016234598204376,19928,0.4131762272499827,3030.0,0.0015053439710973958,0.0,0.7,0,True,8.7
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-8 Vector Coefficients,20,19929,backtracking,19928,19927.9,0.4472135955001606,19926,0.5758486860000176,3030.0,0.005519594560690451,0.005017813236991319,0.0,0,True,24.9
+knapsack_n500_uncorrelated,uncorrelated,500,IBWOA-9 Restart + Local Search,20,19929,backtracking,19929,19928.7,0.47016234598172474,19928,0.4429034427499573,3117.75,0.0015053439710973958,0.0,0.7,0,True,9.6
+knapsack_n500_weakly_correlated,weakly_correlated,500,Branch and Bound (tham chiếu),1,13599,backtracking,13599,13599.0,0.0,13599,1.017834412999946,1809696.0,0.0,0.0,1.0,0,True,
+knapsack_n500_weakly_correlated,weakly_correlated,500,Binary WOA,20,13599,backtracking,13599,13596.85,1.2258187382103434,13595,3.38306410710004,3030.0,0.01580998602838444,0.0,0.05,0,True,52.5
+knapsack_n500_weakly_correlated,weakly_correlated,500,Coeff Vector WOA (Hà),20,13599,backtracking,13599,13596.85,1.5652475842496378,13593,3.4553604773000073,3030.0,0.01580998602838444,0.0,0.15,0,True,48.55
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-5 Repair + Nonlinear,20,13599,backtracking,13599,13598.65,0.7451598203706111,13597,0.547966532099997,3030.0,0.002573718655783514,0.0,0.8,0,True,16.55
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-6 Restart,20,13599,backtracking,13599,13598.8,0.6155870112509254,13597,0.5158050204500114,3113.25,0.0014706963747334364,0.0,0.9,0,True,16.75
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-7 Local Search,20,13599,backtracking,13599,13598.65,0.6708203932499182,13597,0.4710073373000114,3030.0,0.002573718655783514,0.0,0.75,0,True,10.15
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-8 Vector Coefficients,20,13599,backtracking,13599,13598.15,0.9880869341683348,13597,0.5443025077499783,3030.0,0.0062504595926171054,0.0,0.55,0,True,13.45
+knapsack_n500_weakly_correlated,weakly_correlated,500,IBWOA-9 Restart + Local Search,20,13599,backtracking,13599,13598.8,0.615587011250964,13597,0.4809173969000085,3115.5,0.0014706963747334364,0.0,0.9,0,True,12.6
