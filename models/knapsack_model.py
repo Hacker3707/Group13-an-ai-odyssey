@@ -1,33 +1,25 @@
 import json
+import uuid
+from datetime import datetime
 from statistics import mean, pstdev
 from pathlib import Path
 
 from algorithms.backtracking import OriginalBacktrackingSolver
-from algorithms.bwoa import BinaryWOASolver
-from algorithms.ibwoa import build_extra_variants, build_ibwoa_variants
-from algorithms.ibwoa_vectorAC import BinaryCoeffVectorWOASolver
 from knapsack.problem__0_1 import KnapsackInstance
+from models.preset_manager import (
+    BUILTIN_PRESETS,
+    BUILTIN_SOLVER_KEYS,
+    parameters_from_solver,
+    profile_from_solver,
+)
+
+EXPERIMENT_LOG_DIR = Path(__file__).resolve().parents[1] / "data" / "experiment_logs"
 
 
 class KnapsackModel:
     """Đọc dataset và thực thi các thuật toán Knapsack."""
 
-    WOA_VARIANTS = (
-        "Original Binary WOA",
-        "Binary Vector WOA",
-        "IBWOA-1 V-shaped",
-        "IBWOA-2 Two-stage Repair",
-        "IBWOA-3A Nonlinear Convergence",
-        "IBWOA-3B Bit Mutation",
-        "IBWOA-3C Nonlinear + Mutation",
-        "IBWOA-4 Combined",
-        "IBWOA-5 Repair + Nonlinear + Mutation",
-        "IBWOA-6 Restart",
-        "IBWOA-7 Local Search",
-        "IBWOA-8 Vector Coefficients",
-        "IBWOA-9 Restart + Local Search",
-        "IBWOA-10 Best Elitism",
-    )
+    WOA_VARIANTS = BUILTIN_SOLVER_KEYS
 
     def list_datasets(self, dataset_dir="data/datasets"):
         directory = Path(dataset_dir)
@@ -76,52 +68,59 @@ class KnapsackModel:
     def run_woa_experiment(
         self,
         file_path,
-        variants,
+        variants=None,
         run_count=1,
         seed=42,
         population_size=30,
         max_iterations=100,
+        presets=None,
     ):
-        """Run selected WOA variants and return UI-ready statistics and records."""
-        variants = list(variants)
-        if not variants:
+        """Run selected WOA presets and return UI-ready statistics and records.
+
+        ``variants`` keeps the old API (names of built-in variants). ``presets``
+        accepts Preset objects, built-in or custom. Built-in presets run with
+        ``population_size``/``max_iterations`` exactly as before; custom presets
+        use the parameters saved with them. Run ``k`` always uses ``seed + k``.
+        """
+        selected = list(presets or [])
+        names = list(variants or [])
+        unsupported = sorted(set(names) - set(self.WOA_VARIANTS))
+        if unsupported:
+            raise ValueError(f"Unsupported WOA variant(s): {', '.join(unsupported)}")
+        by_key = {preset.solver_key: preset for preset in BUILTIN_PRESETS}
+        selected += [by_key[name] for name in names]
+        # Bỏ trùng nhưng giữ thứ tự chọn.
+        unique, seen = [], set()
+        for preset in selected:
+            if preset.run_key not in seen:
+                unique.append(preset)
+                seen.add(preset.run_key)
+        selected = unique
+        if not selected:
             raise ValueError("Select at least one WOA variant.")
         if run_count < 1:
             raise ValueError("run_count must be at least 1.")
 
-        unsupported = sorted(set(variants) - set(self.WOA_VARIANTS))
-        if unsupported:
-            raise ValueError(f"Unsupported WOA variant(s): {', '.join(unsupported)}")
+        # Chụp cấu hình ngay khi bắt đầu: sửa/xóa preset sau này không ảnh hưởng.
+        snapshots = {preset.run_key: preset.snapshot() for preset in selected}
+        variants = [preset.run_key for preset in selected]
 
         name, instance, expected = self.load_instance(file_path)
         runs = []
-        for variant in variants:
+        for preset in selected:
+            variant = preset.run_key
+            snapshot = snapshots[variant]
             for run_index in range(run_count):
                 run_seed = seed + run_index
-                if variant == "Original Binary WOA":
-                    solver = BinaryWOASolver(
-                        population_size, max_iterations, seed=run_seed
-                    )
-                elif variant == "Binary Vector WOA":
-                    solver = BinaryCoeffVectorWOASolver(
-                        population_size, max_iterations, seed=run_seed
-                    )
-                else:
-                    ibwoa_variants = build_ibwoa_variants(
-                        population_size, max_iterations, seed=run_seed
-                    )
-                    ibwoa_variants.update(
-                        build_extra_variants(
-                            population_size, max_iterations, seed=run_seed
-                        )
-                    )
-
-                    if variant not in ibwoa_variants:
-                        raise ValueError(
-                            f"Variant '{variant}' is not available in IBWOA builders."
-                        )
-
-                    solver = ibwoa_variants[variant]
+                solver = preset.build_solver(
+                    seed=run_seed,
+                    population_size=population_size,
+                    max_iterations=max_iterations,
+                )
+                if run_index == 0:
+                    # Profile và tham số đọc từ solver thật đã chạy.
+                    snapshot["mechanism_profile"] = profile_from_solver(solver)
+                    snapshot["parameters"] = parameters_from_solver(solver)
 
                 result = solver.solve(instance)
                 solution = result.solution or result.metadata.get("best_solution", [])
@@ -135,6 +134,12 @@ class KnapsackModel:
                     "run": run_index + 1,
                     "variant": variant,
                     "algorithm": result.algorithm_name,
+                    "preset_name": preset.name,
+                    "preset_kind": preset.kind,
+                    "preset": snapshot,
+                    "population_size": solver.population_size,
+                    "max_iterations": solver.max_iterations,
+                    "b": solver.b,
                     "best_value": result.best_value,
                     "weight": result.total_weight,
                     "capacity": instance.C,
@@ -208,14 +213,43 @@ class KnapsackModel:
                     f"{100 * sum(run['feasible'] for run in algorithm_runs) / len(algorithm_runs):.1f}%"
                 ),
                 "runs": len(algorithm_runs),
+                "preset_kind": algorithm_runs[0]["preset_kind"],
+                "preset": snapshots[variant],
             }
+        experiment = {
+            "experiment_id": f"EXP-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}",
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "dataset": name,
+            "dataset_path": str(file_path),
+            "n": instance.n,
+            "capacity": instance.C,
+            "reference_optimum": expected,
+            "run_count": run_count,
+            "base_seed": seed,
+            "seed_rule": "run k (1-based) uses base_seed + k - 1",
+            "builtin_population_size": population_size,
+            "builtin_max_iterations": max_iterations,
+            "presets": [snapshots[variant] for variant in variants],
+        }
         return {
             "summary": summary,
             "summary_by_algorithm": summary_by_algorithm,
             "runs": runs,
             "best_run": best_run,
             "dataset": name,
+            "experiment": experiment,
         }
+
+    @staticmethod
+    def save_experiment_record(result, directory=EXPERIMENT_LOG_DIR):
+        """Ghi toàn bộ kết quả kèm cấu hình preset ra JSON để tái lập thực nghiệm."""
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        experiment_id = result.get("experiment", {}).get("experiment_id", "experiment")
+        path = directory / f"{experiment_id}.json"
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(result, file, ensure_ascii=False, indent=1, default=_json_default)
+        return path
 
     def run_standard_benchmark(
         self,
@@ -253,3 +287,10 @@ class KnapsackModel:
             "summary": summarize(results).to_dict(orient="records"),
             "dataset_count": len(dataset_paths),
         }
+
+
+def _json_default(value):
+    """Chuyển kiểu NumPy và Path sang kiểu JSON."""
+    if hasattr(value, "tolist"):
+        return value.tolist()
+    return str(value)

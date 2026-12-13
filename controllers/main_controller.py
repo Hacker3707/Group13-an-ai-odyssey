@@ -1,46 +1,22 @@
+import copy
+
 from models.knapsack_model import KnapsackModel
 from models.backtracking_worker import BacktrackingWorker
 from models.full_benchmark_worker import FullBenchmarkWorker
 from models.woa_experiment_worker import WOAExperimentWorker
+from models.preset_manager import BUILTIN_DEFINITIONS, PresetError, PresetStore
 
 
 class MainController:
     """Điều phối View và Model."""
 
-    WOA_VARIANT_NAMES = {
-        "Original Binary WOA": "Original Binary WOA",
-        "Binary Vector WOA": "Binary Vector WOA",
+    # Nhãn hiển thị của Built-in Preset -> tên variant trong Model (giữ cho code cũ).
+    WOA_VARIANT_NAMES = {label: key for key, label, _ in BUILTIN_DEFINITIONS}
 
-        "IBWOA-1 · V-shaped": "IBWOA-1 V-shaped",
-        "IBWOA-2 · Two-stage Repair": "IBWOA-2 Two-stage Repair",
-
-        "IBWOA-3A · Nonlinear Convergence":
-            "IBWOA-3A Nonlinear Convergence",
-
-        "IBWOA-3B · Bit Mutation":
-            "IBWOA-3B Bit Mutation",
-
-        "IBWOA-3C · Nonlinear + Mutation":
-            "IBWOA-3C Nonlinear + Mutation",
-
-        "IBWOA-4 · Combined": "IBWOA-4 Combined",
-
-        "IBWOA-5 · Repair + Nonlinear + Mutation":
-            "IBWOA-5 Repair + Nonlinear + Mutation",
-
-        "IBWOA-6 · Restart": "IBWOA-6 Restart",
-        "IBWOA-7 · Local Search": "IBWOA-7 Local Search",
-        "IBWOA-8 · Vector Coefficients": "IBWOA-8 Vector Coefficients",
-
-        "IBWOA-9 · Restart + Local Search":
-            "IBWOA-9 Restart + Local Search",
-
-        "IBWOA-10 · Best Elitism": "IBWOA-10 Best Elitism",
-    }
-
-    def __init__(self, view):
+    def __init__(self, view, preset_store=None):
         self.view = view
         self.model = KnapsackModel()
+        self.presets = preset_store or PresetStore()
         self.worker = None
 
         self.view.run_backtracking_requested.connect(
@@ -48,7 +24,47 @@ class MainController:
         )
         self.view.run_woa_requested.connect(self.run_woa)
         self.view.run_full_benchmark_requested.connect(self.run_full_benchmark)
+        self.view.preset_save_requested.connect(self.save_preset)
+        self.view.preset_delete_requested.connect(self.delete_preset)
         self.load_datasets()
+        self.refresh_presets()
+        if self.presets.load_warning:
+            self.view.set_status(self.presets.load_warning)
+
+    # ---------- presets ----------
+    def refresh_presets(self):
+        self.view.set_presets(self.presets.all_presets(), self.presets.usage_map())
+
+    def save_preset(self, payload):
+        try:
+            if payload.get("mode") == "update":
+                preset = self.presets.update(
+                    payload["preset_id"], payload["name"],
+                    payload["mechanisms"], payload["parameters"],
+                )
+                message = f"Updated custom preset '{preset.name}'."
+            else:
+                preset = self.presets.create(
+                    payload["name"], payload["mechanisms"], payload["parameters"],
+                    base_preset=payload.get("base_preset"),
+                )
+                message = f"Saved custom preset '{preset.name}'."
+        except (PresetError, OSError) as exc:
+            self.view.show_warning(str(exc))
+            return
+        self.refresh_presets()
+        self.view.preset_panel.finish_edit(preset.id)
+        self.view.set_status(message)
+
+    def delete_preset(self, preset_id):
+        try:
+            name = self.presets.get(preset_id).name
+            self.presets.delete(preset_id)
+        except (PresetError, OSError) as exc:
+            self.view.show_warning(str(exc))
+            return
+        self.refresh_presets()
+        self.view.set_status(f"Deleted custom preset '{name}'.")
 
     def load_datasets(self):
         dataset_paths = self.model.list_datasets()
@@ -76,22 +92,22 @@ class MainController:
             self.view.show_warning("Please select a dataset.")
             return
 
-        selected_variants = self.view.selected_algorithm_variants()
-        if not selected_variants:
-            self.view.show_warning("Please select at least one algorithm variant.")
+        preset_ids = self.view.selected_preset_ids()
+        if not preset_ids:
+            self.view.show_warning("Please select at least one preset.")
+            return
+        try:
+            # Bản sao tại thời điểm bấm Run: sửa/xóa preset trong lúc chạy không ảnh hưởng.
+            presets = [copy.deepcopy(self.presets.get(pid)) for pid in preset_ids]
+        except PresetError as exc:
+            self.view.show_error(str(exc))
             return
 
-        unsupported = [name for name in selected_variants if name not in self.WOA_VARIANT_NAMES]
-        if unsupported:
-            self.view.show_error(f"Unsupported WOA variant(s): {', '.join(unsupported)}")
-            return
-
-        variants = [self.WOA_VARIANT_NAMES[name] for name in selected_variants]
         self.view.set_running(True)
         self.worker = WOAExperimentWorker(
             self.model,
             file_path,
-            variants,
+            presets,
             self.view.selected_run_count(),
             self.view.selected_seed(),
             self.view,
