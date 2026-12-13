@@ -13,6 +13,9 @@ from PySide6.QtWidgets import (
     QFileDialog, QAbstractItemView, QSizePolicy, QScrollArea, QProgressBar
 )
 
+from models.preset_manager import BUILTIN_DEFINITIONS, MECHANISMS
+from views.preset_panel import PresetPanel
+
 
 LIGHT_STYLE = """
 QMainWindow, QWidget { background:#F5F8F6; color:#20352A; font-family:'Segoe UI'; font-size:10pt; }
@@ -49,6 +52,8 @@ class MainWindow(QMainWindow):
     run_backtracking_requested = Signal()
     run_woa_requested = Signal()
     run_full_benchmark_requested = Signal()
+    preset_save_requested = Signal(dict)
+    preset_delete_requested = Signal(str)
 
     NAV_ITEMS = [
         ("Overview", "overview"), ("Algorithms", "algorithms"),
@@ -56,26 +61,8 @@ class MainWindow(QMainWindow):
         ("History", "history"), ("Reports", "reports"),
     ]
     BACKTRACKING_VARIANTS = ["Original Backtracking", "Branch and Bound"]
-    WOA_VARIANTS = [
-        "Original Binary WOA",
-        "Binary Vector WOA",
-
-        "IBWOA-1 · V-shaped",
-        "IBWOA-2 · Two-stage Repair",
-
-        "IBWOA-3A · Nonlinear Convergence",
-        "IBWOA-3B · Bit Mutation",
-        "IBWOA-3C · Nonlinear + Mutation",
-
-        "IBWOA-4 · Combined",
-        "IBWOA-5 · Repair + Nonlinear + Mutation",
-
-        "IBWOA-6 · Restart",
-        "IBWOA-7 · Local Search",
-        "IBWOA-8 · Vector Coefficients",
-        "IBWOA-9 · Restart + Local Search",
-        "IBWOA-10 · Best Elitism",
-    ]
+    # Nhãn của các Built-in Preset (định nghĩa trong models/preset_manager.py).
+    WOA_VARIANTS = [label for _, label, _ in BUILTIN_DEFINITIONS]
     HYBRID_VARIANTS = ["Hybrid Backtracking + BWOA"]
 
     def __init__(self):
@@ -283,7 +270,15 @@ class MainWindow(QMainWindow):
         self.variant_list.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
-        variants_col.addWidget(self.variant_list)
+        # WOA dùng hai panel Preset List + Mechanism Profile; các họ khác giữ danh sách cũ.
+        self.preset_panel = PresetPanel()
+        self.preset_panel.preset_save_requested.connect(self.preset_save_requested.emit)
+        self.preset_panel.preset_delete_requested.connect(self.preset_delete_requested.emit)
+        self.preset_panel.selection_changed.connect(self._on_preset_selection_changed)
+        self.variant_stack = QStackedWidget()
+        self.variant_stack.addWidget(self.variant_list)
+        self.variant_stack.addWidget(self.preset_panel)
+        variants_col.addWidget(self.variant_stack)
         cl.addLayout(variants_col)
         action = QHBoxLayout(); action.setSpacing(14); self.status_label = QLabel("Ready for experiment."); self.status_label.setObjectName("muted"); self.status_label.setContentsMargins(10, 5, 10, 5); action.addWidget(self.status_label, 1)
         self.run_button = QPushButton("Run Experiment"); self.run_button.setObjectName("primaryButton"); self.run_button.setMinimumHeight(39); action.addWidget(self.run_button); cl.addLayout(action)
@@ -496,15 +491,34 @@ class MainWindow(QMainWindow):
 
     def _on_family_changed(self, family):
         self._active_family = family; self.variant_list.clear()
-        variants = self.WOA_VARIANTS if family == "WOA" else self.BACKTRACKING_VARIANTS
-        for name in variants:
-            item = QListWidgetItem(name); item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable); item.setCheckState(Qt.CheckState.Unchecked); self.variant_list.addItem(item)
+        is_woa = family == "WOA"
+        self.variant_stack.setCurrentWidget(self.preset_panel if is_woa else self.variant_list)
+        self.variant_stack.setMaximumHeight(16777215 if is_woa else 142)
+        if not is_woa:
+            for name in self.BACKTRACKING_VARIANTS:
+                item = QListWidgetItem(name); item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable); item.setCheckState(Qt.CheckState.Unchecked); self.variant_list.addItem(item)
+        self.select_all_variants.setVisible(not is_woa)
         self.select_all_variants.blockSignals(True); self.select_all_variants.setChecked(False); self.select_all_variants.blockSignals(False)
-        self.run_button.setText("Run WOA Experiment" if family == "WOA" else "Run Backtracking Experiment")
+        self.run_button.setText("Run WOA Experiment" if is_woa else "Run Backtracking Experiment")
 
     def _select_all_variants(self, checked):
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         for i in range(self.variant_list.count()): self.variant_list.item(i).setCheckState(state)
+
+    def _on_preset_selection_changed(self):
+        if self._running:
+            return
+        count = len(self.preset_panel.checked_preset_ids())
+        self.status_label.setText(
+            f"{count} preset(s) selected for the next WOA experiment." if count else "Ready for experiment."
+        )
+
+    # ---------- presets ----------
+    def set_presets(self, presets, usage):
+        self.preset_panel.set_presets(presets, usage)
+
+    def selected_preset_ids(self):
+        return self.preset_panel.checked_preset_ids()
 
     def _dispatch_run(self):
         if not self.selected_dataset_path():
@@ -518,6 +532,9 @@ class MainWindow(QMainWindow):
     def selected_algorithm_family(self): return self._active_family
 
     def selected_algorithm_variants(self):
+        if self._active_family == "WOA":
+            return [self.preset_panel.preset(pid).name for pid in self.selected_preset_ids()
+                    if self.preset_panel.preset(pid) is not None]
         return [self.variant_list.item(i).text() for i in range(self.variant_list.count())
                 if self.variant_list.item(i).checkState() == Qt.CheckState.Checked]
 
@@ -600,9 +617,34 @@ class MainWindow(QMainWindow):
             f'Best position: {run.get("best_position", "--")}',
             f'Seed: {run.get("seed", "--")}',
         ]
+        if run.get("preset_name"):
+            detail_lines.insert(2, f'Preset: {run["preset_name"]} ({run.get("preset_kind", "--")})')
+            detail_lines.append(
+                f'Population size: {run.get("population_size", "--")} · '
+                f'Max iterations: {run.get("max_iterations", "--")} · b: {run.get("b", "--")}'
+            )
         if "convergence_history" in run:
             detail_lines.append(f'Convergence history: {run["convergence_history"]}')
         return "\n".join(detail_lines)
+
+    @staticmethod
+    def _preset_config_lines(snapshot):
+        """Cấu hình preset được chụp lúc chạy (không đọc lại từ file preset)."""
+        if not snapshot:
+            return []
+        kind = "Built-in" if snapshot.get("preset_kind") == "builtin" else "Custom"
+        lines = [f'Preset: {snapshot.get("preset_name", "--")} ({kind})']
+        if snapshot.get("base_preset"):
+            lines.append(f'Base preset: {snapshot["base_preset"]}')
+        profile = snapshot.get("mechanism_profile", {})
+        lines.append("Mechanism profile: " + ", ".join(
+            f'{label} {"ON" if profile.get(key) else "OFF"}' for key, label, _ in MECHANISMS
+        ))
+        lines.append("Parameters at run time: " + ", ".join(
+            f"{key}={value}" for key, value in snapshot.get("parameters", {}).items()
+        ))
+        lines.append("--- solver metadata ---")
+        return lines
 
     def _add_algorithm_result_tab(self, variant, runs, summary):
         page = QWidget()
@@ -650,13 +692,14 @@ class MainWindow(QMainWindow):
             "vector_coefficients",
             "best_elitism",
         )
-        parameters = [
+        parameters = self._preset_config_lines(runs[0].get("preset")) if runs else []
+        parameters += [
             f"{key}: {metadata[key]}" for key in parameter_keys if key in metadata
         ]
         parameters.append("seed: listed per run below")
         configuration = QTextEdit()
         configuration.setReadOnly(True)
-        configuration.setMaximumHeight(95)
+        configuration.setMaximumHeight(150)
         configuration.setPlainText("\n".join(parameters))
         layout.addWidget(QLabel(f"Configuration for {variant}"))
         layout.addWidget(configuration)
@@ -811,6 +854,17 @@ class MainWindow(QMainWindow):
                 variant_summary.get("feasibility_rate", "--"),
             ])
 
+        experiment = data.get("experiment", {})
+        if experiment:
+            self._append_row(self.algorithm_history_table, [
+                experiment.get("experiment_id", "--"),
+                ", ".join(p.get("preset_name", "--") for p in experiment.get("presets", [])),
+                experiment.get("dataset", dataset_name),
+                experiment.get("run_count", "--"),
+                str(experiment.get("created_at", "--")).replace("T", " "),
+                "Saved" if data.get("record_path") else ("Not saved" if data.get("record_error") else "Completed"),
+            ])
+
         best_run = data.get("best_run", {})
         if best_run:
             self.details.setPlainText(self._run_details_text(best_run))
@@ -818,7 +872,12 @@ class MainWindow(QMainWindow):
         self.overview_kpis["experiments"].setText(str(self._experiment_counter))
         if best_run:
             self.overview_kpis["best"].setText(str(best_run.get("best_value", "--")))
-        self.status_label.setText(f"Experiment batch completed: {len(runs)} run(s).")
+        status = f"Experiment batch completed: {len(runs)} run(s)."
+        if data.get("record_path"):
+            status += f" Configuration and results saved to {Path(data['record_path']).name}."
+        elif data.get("record_error"):
+            status += f" Could not save the record: {data['record_error']}"
+        self.status_label.setText(status)
         self.navigate("algorithms")
         self.tabs.setCurrentWidget(self.results_tab)
 

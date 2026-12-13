@@ -11,26 +11,35 @@ class WOAExperimentWorker(QThread):
         self,
         model,
         file_path,
-        variants,
+        presets,
         run_count,
         seed,
         parent=None,
+        save_record=True,
     ):
         super().__init__(parent)
         self.model = model
         self.file_path = file_path
-        self.variants = variants
+        # Danh sách Preset (built-in hoặc custom) đã được chọn khi bấm Run.
+        self.presets = list(presets)
         self.run_count = run_count
         self.seed = seed
+        self.save_record = save_record
 
     def run(self):
         try:
             result = self.model.run_woa_experiment(
                 self.file_path,
-                self.variants,
+                presets=self.presets,
                 run_count=self.run_count,
                 seed=self.seed,
             )
+            if self.save_record:
+                try:
+                    path = self.model.save_experiment_record(result)
+                    result["record_path"] = str(path)
+                except OSError as exc:
+                    result["record_error"] = str(exc)
             self.finished_signal.emit(result)
         except Exception as exc:
             self.error_signal.emit(str(exc))
