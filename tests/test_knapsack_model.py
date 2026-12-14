@@ -35,7 +35,14 @@ class TestWOAExperimentModel(unittest.TestCase):
             [run["seed"] for run in result["runs"]],
             [17, 18, 17, 18, 17, 18],
         )
+        self.assertTrue(all(run["population_size"] == 4 for run in result["runs"]))
+        self.assertTrue(all(run["max_iterations"] == 3 for run in result["runs"]))
         self.assertTrue(all(run["feasible"] for run in result["runs"]))
+        self.assertEqual(
+            result["experiment"]["population_size"],
+            4,
+        )
+        self.assertEqual(result["experiment"]["max_iterations"], 3)
         self.assertEqual(result["summary"]["best_value"], max(
             run["best_value"] for run in result["runs"]
         ))

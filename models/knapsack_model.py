@@ -78,9 +78,9 @@ class KnapsackModel:
         """Run selected WOA presets and return UI-ready statistics and records.
 
         ``variants`` keeps the old API (names of built-in variants). ``presets``
-        accepts Preset objects, built-in or custom. Built-in presets run with
-        ``population_size``/``max_iterations`` exactly as before; custom presets
-        use the parameters saved with them. Run ``k`` always uses ``seed + k``.
+        accepts Preset objects, built-in or custom. All selected presets share
+        the experiment's population size, iteration limit, run count and seed.
+        Run ``k`` always uses ``seed + k``.
         """
         selected = list(presets or [])
         names = list(variants or [])
@@ -100,6 +100,10 @@ class KnapsackModel:
             raise ValueError("Select at least one WOA variant.")
         if run_count < 1:
             raise ValueError("run_count must be at least 1.")
+        if not 2 <= int(population_size) <= 1000:
+            raise ValueError("population_size must be in [2, 1000].")
+        if not 1 <= int(max_iterations) <= 10000:
+            raise ValueError("max_iterations must be in [1, 10000].")
 
         # Chụp cấu hình ngay khi bắt đầu: sửa/xóa preset sau này không ảnh hưởng.
         snapshots = {preset.run_key: preset.snapshot() for preset in selected}
@@ -227,8 +231,8 @@ class KnapsackModel:
             "run_count": run_count,
             "base_seed": seed,
             "seed_rule": "run k (1-based) uses base_seed + k - 1",
-            "builtin_population_size": population_size,
-            "builtin_max_iterations": max_iterations,
+            "population_size": population_size,
+            "max_iterations": max_iterations,
             "presets": [snapshots[variant] for variant in variants],
         }
         return {
@@ -286,6 +290,10 @@ class KnapsackModel:
             "runs": results.to_dict(orient="records"),
             "summary": summarize(results).to_dict(orient="records"),
             "dataset_count": len(dataset_paths),
+            "run_count": runs,
+            "base_seed": seed,
+            "population_size": population_size,
+            "max_iterations": max_iterations,
         }
 
 

@@ -16,6 +16,8 @@ class WOAExperimentWorker(QThread):
         seed,
         parent=None,
         save_record=True,
+        population_size=30,
+        max_iterations=100,
     ):
         super().__init__(parent)
         self.model = model
@@ -25,6 +27,8 @@ class WOAExperimentWorker(QThread):
         self.run_count = run_count
         self.seed = seed
         self.save_record = save_record
+        self.population_size = population_size
+        self.max_iterations = max_iterations
 
     def run(self):
         try:
@@ -33,6 +37,8 @@ class WOAExperimentWorker(QThread):
                 presets=self.presets,
                 run_count=self.run_count,
                 seed=self.seed,
+                population_size=self.population_size,
+                max_iterations=self.max_iterations,
             )
             if self.save_record:
                 try:

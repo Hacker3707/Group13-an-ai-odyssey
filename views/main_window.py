@@ -181,8 +181,8 @@ class MainWindow(QMainWindow):
         actions = QVBoxLayout(); actions.setContentsMargins(4, 8, 4, 8); actions.setSpacing(14); actions.addStretch()
         note = QLabel(
             "Standard benchmark: Original Backtracking + Binary WOA "
-            "across datasets up to n=200. Uses run count and seed from Algorithms "
-            "(WOA population 30, 100 iterations; 30s solver timeout)."
+            "across datasets up to n=200. Uses shared run count, seed, population "
+            "size and iteration settings (30s solver timeout)."
         ); note.setObjectName("muted"); note.setWordWrap(True); actions.addWidget(note)
         self.full_benchmark_status = QLabel("Ready. This benchmark is connected.")
         self.full_benchmark_status.setObjectName("muted")
@@ -216,7 +216,12 @@ class MainWindow(QMainWindow):
         dataset_label = QLabel("Dataset")
         runs_label = QLabel("Number of runs")
         seed_label = QLabel("Random seed")
-        for label in (family_label, dataset_label, runs_label, seed_label):
+        population_label = QLabel("Population size")
+        iterations_label = QLabel("Max iterations")
+        for label in (
+            family_label, dataset_label, runs_label, seed_label,
+            population_label, iterations_label,
+        ):
             label.setObjectName("muted")
 
         self.algorithm_family_combo = QComboBox()
@@ -242,6 +247,17 @@ class MainWindow(QMainWindow):
         self.seed_spin.setValue(42)
         self.seed_spin.setMinimumHeight(36)
 
+        self.population_size_spin = QSpinBox()
+        self.population_size_spin.setRange(2, 1000)
+        self.population_size_spin.setValue(30)
+        self.population_size_spin.setMinimumHeight(36)
+
+        self.max_iterations_spin = QSpinBox()
+        self.max_iterations_spin.setRange(1, 10000)
+        self.max_iterations_spin.setValue(100)
+        self.max_iterations_spin.setSingleStep(10)
+        self.max_iterations_spin.setMinimumHeight(36)
+
         form.addWidget(family_label, 0, 0)
         form.addWidget(dataset_label, 0, 1)
         form.addWidget(self.algorithm_family_combo, 1, 0)
@@ -250,6 +266,10 @@ class MainWindow(QMainWindow):
         form.addWidget(seed_label, 2, 1)
         form.addWidget(self.runs_spin, 3, 0)
         form.addWidget(self.seed_spin, 3, 1)
+        form.addWidget(population_label, 4, 0)
+        form.addWidget(iterations_label, 4, 1)
+        form.addWidget(self.population_size_spin, 5, 0)
+        form.addWidget(self.max_iterations_spin, 5, 1)
         cl.addLayout(form)
 
         # Variant selection occupies the full available width.
@@ -540,6 +560,8 @@ class MainWindow(QMainWindow):
 
     def selected_run_count(self): return self.runs_spin.value()
     def selected_seed(self): return self.seed_spin.value()
+    def selected_population_size(self): return self.population_size_spin.value()
+    def selected_max_iterations(self): return self.max_iterations_spin.value()
 
     # ---------- legacy MainController API ----------
     def selected_dataset_path(self): return self.dataset_combo.currentData()
@@ -620,9 +642,10 @@ class MainWindow(QMainWindow):
         if run.get("preset_name"):
             detail_lines.insert(2, f'Preset: {run["preset_name"]} ({run.get("preset_kind", "--")})')
             detail_lines.append(
-                f'Population size: {run.get("population_size", "--")} · '
-                f'Max iterations: {run.get("max_iterations", "--")} · b: {run.get("b", "--")}'
+                f'Shared settings — population size: {run.get("population_size", "--")} · '
+                f'max iterations: {run.get("max_iterations", "--")}'
             )
+            detail_lines.append(f'Preset parameter — b: {run.get("b", "--")}')
         if "convergence_history" in run:
             detail_lines.append(f'Convergence history: {run["convergence_history"]}')
         return "\n".join(detail_lines)
@@ -680,6 +703,7 @@ class MainWindow(QMainWindow):
             "two_stage_repair",
 
             "nonlinear_convergence",
+            "cosine_convergence",
             "bit_mutation",
             "mutation_rate",
 
@@ -691,6 +715,8 @@ class MainWindow(QMainWindow):
 
             "vector_coefficients",
             "best_elitism",
+            "chaotic_initialization",
+            "opposition_initialization",
         )
         parameters = self._preset_config_lines(runs[0].get("preset")) if runs else []
         parameters += [

@@ -42,6 +42,8 @@ MECHANISMS = (
      "Bỏ vật có v/w thấp đến khi hợp lệ, rồi thêm vật v/w cao còn vừa túi."),
     ("nonlinear_convergence", "Nonlinear convergence",
      "Tham số a giảm phi tuyến a = 2(1 - (t/T)^2)."),
+    ("cosine_convergence", "Cosine convergence",
+     "Tham số a giảm theo cosine: a = 1 + cos(pi * t/T)."),
     ("bit_mutation", "Bit mutation",
      "Lật từng bit với xác suất mutation_rate (mặc định 1/n)."),
     ("restart", "Restart",
@@ -52,13 +54,19 @@ MECHANISMS = (
      "Hệ số A và C dạng vector, mỗi chiều một giá trị ngẫu nhiên."),
     ("best_elitism", "Best elitism",
      "Đưa nghiệm tốt nhất toàn cục trở lại quần thể (thay cá thể kém nhất)."),
+    (
+        "chaotic_initialization", "Chaotic Initialization - Logistic Map",
+        "Tạo quần thể ban đầu bằng chuỗi hỗn loạn (chaotic sequence), nhằm tăng tính đa dạng và khả năng phân bố nghiệm theo Logistic Map",
+    ),
+    (
+        "opposition_initialization", "Opposition-Based Initialization",
+        "Tạo thêm các nghiệm đối lập với nghiệm ban đầu, rồi chọn lọc để có quần thể khởi đầu tốt hơn."
+    ),
 )
 MECHANISM_KEYS = tuple(key for key, _, _ in MECHANISMS)
 MECHANISM_LABELS = {key: label for key, label, _ in MECHANISMS}
 
 DEFAULT_PARAMETERS = {
-    "population_size": 30,
-    "max_iterations": 100,
     "b": 1.0,
     "mutation_rate": None,       # None nghĩa là 1/n
     "restart_after": 15,
@@ -122,11 +130,14 @@ def profile_from_solver(solver) -> Dict[str, bool]:
             v_shaped=bool(solver.v_shaped),
             two_stage_repair=bool(solver.two_stage_repair),
             nonlinear_convergence=bool(solver.nonlinear_convergence),
+            cosine_convergence=bool(solver.cosine_convergence),
             bit_mutation=bool(solver.bit_mutation),
             restart=solver.restart_after is not None,
             local_search=bool(solver.local_search),
             vector_coefficients=bool(solver.vector_coefficients),
             best_elitism=bool(solver.best_elitism),
+            chaotic_initialization=bool(solver.chaotic_initialization),
+            opposition_initialization=bool(solver.opposition_initialization),
         )
     elif isinstance(solver, BinaryCoeffVectorWOASolver):
         # Hệ số A, C dạng vector; vẫn dùng sigmoid và sửa nghiệm một giai đoạn.
@@ -141,11 +152,7 @@ def profile_from_solver(solver) -> Dict[str, bool]:
 
 
 def parameters_from_solver(solver) -> Dict:
-    params = {
-        "population_size": solver.population_size,
-        "max_iterations": solver.max_iterations,
-        "b": solver.b,
-    }
+    params = {"b": solver.b}
     if isinstance(solver, ImprovedBinaryWOASolver):
         params.update(
             mutation_rate=solver.mutation_rate,
@@ -183,16 +190,25 @@ class Preset:
         """Khóa dùng để nhóm kết quả: tên variant cũ cho built-in, tên preset cho custom."""
         return self.solver_key if self.is_builtin else self.name
 
-    def solver_kwargs(self) -> Dict:
+    def solver_kwargs(self, population_size=30, max_iterations=100) -> Dict:
         """Tham số truyền vào ImprovedBinaryWOASolver cho Custom Preset."""
         if self.is_builtin:
             raise PresetError("Built-in presets are executed by their original solver.")
-        return custom_solver_kwargs(self.mechanisms, self.parameters)
+        return custom_solver_kwargs(
+            self.mechanisms,
+            self.parameters,
+            population_size=population_size,
+            max_iterations=max_iterations,
+        )
 
     def build_solver(self, seed=None, population_size=30, max_iterations=100):
         if self.is_builtin:
             return build_builtin_solver(self.solver_key, population_size, max_iterations, seed)
-        return ImprovedBinaryWOASolver(seed=seed, name=self.name, **self.solver_kwargs())
+        return ImprovedBinaryWOASolver(
+            seed=seed,
+            name=self.name,
+            **self.solver_kwargs(population_size, max_iterations),
+        )
 
     def snapshot(self) -> Dict:
         """Bản sao bất biến của cấu hình tại thời điểm chạy, dùng để tái lập thực nghiệm."""
@@ -204,11 +220,13 @@ class Preset:
             "base_preset": self.base_preset,
             "solver_key": self.solver_key,
             "mechanism_profile": dict(self.mechanisms),
-            "parameters": dict(self.parameters),
+            "parameters": {
+                key: value
+                for key, value in self.parameters.items()
+                if key in DEFAULT_PARAMETERS
+            },
             "preset_updated_at": self.updated_at,
         }
-        if not self.is_builtin:
-            snap["solver_parameters"] = self.solver_kwargs()
         return copy.deepcopy(snap)
 
     def to_json(self) -> Dict:
@@ -219,20 +237,37 @@ class Preset:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "mechanisms": {key: bool(self.mechanisms.get(key, False)) for key in MECHANISM_KEYS},
-            "parameters": dict(self.parameters),
+            "parameters": {
+                key: value
+                for key, value in self.parameters.items()
+                if key in DEFAULT_PARAMETERS
+            },
         }
 
 
-def custom_solver_kwargs(mechanisms: Dict[str, bool], parameters: Dict) -> Dict:
+def custom_solver_kwargs(
+    mechanisms: Dict[str, bool],
+    parameters: Dict,
+    population_size=30,
+    max_iterations=100,
+) -> Dict:
     m = {key: bool(mechanisms.get(key, False)) for key in MECHANISM_KEYS}
-    p = {**DEFAULT_PARAMETERS, **(parameters or {})}
+    p = {
+        **DEFAULT_PARAMETERS,
+        **{
+            key: value
+            for key, value in (parameters or {}).items()
+            if key in DEFAULT_PARAMETERS
+        },
+    }
     return {
-        "population_size": int(p["population_size"]),
-        "max_iterations": int(p["max_iterations"]),
+        "population_size": int(population_size),
+        "max_iterations": int(max_iterations),
         "b": float(p["b"]),
         "v_shaped": m["v_shaped"],
         "two_stage_repair": m["two_stage_repair"],
         "nonlinear_convergence": m["nonlinear_convergence"],
+        "cosine_convergence": m["cosine_convergence"],
         "bit_mutation": m["bit_mutation"],
         "mutation_rate": (
             None if not m["bit_mutation"] or p["mutation_rate"] is None
@@ -244,6 +279,8 @@ def custom_solver_kwargs(mechanisms: Dict[str, bool], parameters: Dict) -> Dict:
         "local_search_passes": int(p["local_search_passes"]),
         "vector_coefficients": m["vector_coefficients"],
         "best_elitism": m["best_elitism"],
+        "chaotic_initialization": m["chaotic_initialization"],
+        "opposition_initialization": m["opposition_initialization"],
     }
 
 
@@ -345,7 +382,12 @@ class PresetStore:
 
     def _from_json(self, item) -> Preset:
         mechanisms = {key: bool(item.get("mechanisms", {}).get(key, False)) for key in MECHANISM_KEYS}
-        parameters = {**DEFAULT_PARAMETERS, **item.get("parameters", {})}
+        parameters = {
+            key: value
+            for key, value in item.get("parameters", {}).items()
+            if key in DEFAULT_PARAMETERS
+        }
+        parameters = {**DEFAULT_PARAMETERS, **parameters}
         self._validate(item["name"], mechanisms, parameters, check_unique=False)
         return Preset(
             id=item["id"],
@@ -399,11 +441,23 @@ class PresetStore:
         unknown = set(mechanisms) - set(MECHANISM_KEYS)
         if unknown:
             raise PresetError(f"Cơ chế không hợp lệ: {', '.join(sorted(unknown))}")
-        p = {**DEFAULT_PARAMETERS, **parameters}
-        if not 2 <= int(p["population_size"]) <= 1000:
-            raise PresetError("Population size phải nằm trong [2, 1000].")
-        if not 1 <= int(p["max_iterations"]) <= 10000:
-            raise PresetError("Maximum iterations phải nằm trong [1, 10000].")
+        allowed_parameters = set(DEFAULT_PARAMETERS) | {
+            "population_size",
+            "max_iterations",
+        }
+        unknown_parameters = set(parameters) - allowed_parameters
+        if unknown_parameters:
+            raise PresetError(
+                f"Tham số preset không hợp lệ: {', '.join(sorted(unknown_parameters))}"
+            )
+        p = {
+            **DEFAULT_PARAMETERS,
+            **{
+                key: value
+                for key, value in parameters.items()
+                if key in DEFAULT_PARAMETERS
+            },
+        }
         if p["mutation_rate"] is not None and not 0.0 < float(p["mutation_rate"]) <= 1.0:
             raise PresetError("Mutation rate phải nằm trong (0, 1] hoặc để 1/n.")
         # Constructor thật kiểm tra các ràng buộc còn lại (b > 0, restart, passes...).
