@@ -5,6 +5,7 @@ MainController thực hiện qua PresetStore; Controller gọi lại ``set_prese
 để làm mới giao diện.
 """
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton,
@@ -18,6 +19,36 @@ from models.preset_manager import (
 
 ROLE_ID = Qt.ItemDataRole.UserRole
 BLANK_TEMPLATE = "__blank__"
+
+MECHANISM_GROUPS = [
+    (
+        "BINARY REPRESENTATION & FEASIBILITY",
+        ["v_shaped", "two_stage_repair"],
+    ),
+    (
+        "SEARCH STRATEGY & OPERATORS",
+        [
+            "bit_mutation",
+            "local_search",
+            "vector_coefficients",
+        ],
+    ),
+    (
+        "INITIALIZATION STRATEGY",
+        [],
+    ),
+    (
+        "CONVERGENCE CONTROL",
+        ["nonlinear_convergence",
+         "cosine_convergence",],
+    ),
+    (
+        "POPULATION & SOLUTION MANAGEMENT",
+        [   "best_elitism",
+            "restart",
+        ],
+    ),
+]
 
 PANEL_STYLE = """
 QFrame#presetPane { background:white; border:1px solid #E2EAE4; border-radius:10px; }
@@ -159,43 +190,156 @@ class PresetPanel(QWidget):
         self.edit_box.setVisible(False)
         layout.addWidget(self.edit_box)
 
-        self.mechanism_table = QTableWidget(len(MECHANISMS), 3)
-        self.mechanism_table.setHorizontalHeaderLabels(["Mechanism", "Trạng thái", "Preset sử dụng"])
+        # Mechanism table with grouped sections.
+        mechanism_map = {
+            key: (label, description)
+            for key, label, description in MECHANISMS
+        }
+
+        grouped_keys = [
+            key
+            for _, keys in MECHANISM_GROUPS
+            for key in keys
+        ]
+
+        # Prevent missing or duplicated mechanisms.
+        if (
+            len(grouped_keys) != len(set(grouped_keys))
+            or set(grouped_keys) != set(mechanism_map)
+        ):
+            raise ValueError(
+                "MECHANISM_GROUPS must contain every mechanism exactly once."
+            )
+
+        total_rows = len(MECHANISMS) + len(MECHANISM_GROUPS)
+
+        self.mechanism_table = QTableWidget(total_rows, 3)
+        self.mechanism_table.setHorizontalHeaderLabels([
+            "Mechanism", "Trạng thái", "Preset sử dụng"
+        ])
+
         header = self.mechanism_table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents
+        )
+        header.setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Fixed
+        )
+        header.setSectionResizeMode(
+            2, QHeaderView.ResizeMode.Stretch
+        )
+
         self.mechanism_table.verticalHeader().setVisible(False)
-        self.mechanism_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.mechanism_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.mechanism_table.setEditTriggers(
+            QAbstractItemView.EditTrigger.NoEditTriggers
+        )
+        self.mechanism_table.setSelectionMode(
+            QAbstractItemView.SelectionMode.NoSelection
+        )
         self.mechanism_table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.mechanism_table.setWordWrap(True)
-        self.mechanism_table.verticalHeader().setDefaultSectionSize(46)
-        self.mechanism_table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
-        self.mechanism_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.mechanism_table.setMinimumHeight(46 * len(MECHANISMS) + 56)
-        self.mechanism_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.mechanism_table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        # Mỗi dòng giữ cố định 3 widget: nhãn ON/OFF, checkbox (chế độ sửa), badge preset.
-        self._status_labels, self._editor_checks_all, self._usage_labels = {}, {}, {}
-        for row, (key, label, description) in enumerate(MECHANISMS):
-            item = QTableWidgetItem(label); item.setToolTip(description)
-            self.mechanism_table.setItem(row, 0, item)
-            holder = QWidget(); holder.setStyleSheet("background:transparent")
-            h = QHBoxLayout(holder); h.setContentsMargins(10, 4, 10, 4)
-            status = QLabel("OFF"); status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            status.setFixedSize(52, 24)
-            check = QCheckBox("OFF")
-            check.toggled.connect(lambda on, c=check: c.setText("ON" if on else "OFF"))
-            check.toggled.connect(lambda _on: self._sync_parameter_states())
-            h.addWidget(status, alignment=Qt.AlignmentFlag.AlignCenter)
-            h.addWidget(check, alignment=Qt.AlignmentFlag.AlignCenter)
-            self.mechanism_table.setCellWidget(row, 1, holder)
-            usage = QLabel(""); usage.setTextFormat(Qt.TextFormat.RichText); usage.setWordWrap(True)
-            usage.setStyleSheet("background:transparent;padding:2px 6px;font-size:8.5pt")
-            self.mechanism_table.setCellWidget(row, 2, usage)
-            self._status_labels[key], self._editor_checks_all[key], self._usage_labels[key] = status, check, usage
+        self.mechanism_table.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Fixed
+        )
+        self.mechanism_table.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+        self.mechanism_table.setVerticalScrollMode(
+            QAbstractItemView.ScrollMode.ScrollPerPixel
+        )
+        self.mechanism_table.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding
+        )
+
+        self._status_labels = {}
+        self._editor_checks_all = {}
+        self._usage_labels = {}
+
+        row = 0
+
+        for group_name, keys in MECHANISM_GROUPS:
+
+            # Group title: merge all three columns.
+            group_item = QTableWidgetItem(group_name)
+            group_item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            group_item.setBackground(QColor("#EAF2EC"))
+            group_item.setForeground(QColor("#315641"))
+            group_item.setTextAlignment(
+                Qt.AlignmentFlag.AlignVCenter
+                | Qt.AlignmentFlag.AlignLeft
+            )
+
+            font = group_item.font()
+            font.setBold(True)
+            font.setPointSize(8)
+            group_item.setFont(font)
+
+            self.mechanism_table.setItem(row, 0, group_item)
+            self.mechanism_table.setSpan(row, 0, 1, 3)
+            self.mechanism_table.setRowHeight(row, 30)
+
+            row += 1
+
+            # Mechanisms belonging to this group.
+            for key in keys:
+                label, description = mechanism_map[key]
+
+                item = QTableWidgetItem(label)
+                item.setToolTip(description)
+                self.mechanism_table.setItem(row, 0, item)
+
+                holder = QWidget()
+                holder.setStyleSheet("background:transparent")
+
+                h = QHBoxLayout(holder)
+                h.setContentsMargins(10, 4, 10, 4)
+
+                status = QLabel("OFF")
+                status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                status.setFixedSize(52, 24)
+
+                check = QCheckBox("OFF")
+                check.toggled.connect(
+                    lambda on, c=check:
+                    c.setText("ON" if on else "OFF")
+                )
+                check.toggled.connect(
+                    lambda _on: self._sync_parameter_states()
+                )
+
+                h.addWidget(status, alignment=Qt.AlignmentFlag.AlignCenter)
+                h.addWidget(check, alignment=Qt.AlignmentFlag.AlignCenter)
+
+                self.mechanism_table.setCellWidget(row, 1, holder)
+
+                usage = QLabel("")
+                usage.setTextFormat(Qt.TextFormat.RichText)
+                usage.setWordWrap(True)
+                usage.setStyleSheet(
+                    "background:transparent;"
+                    "padding:2px 6px;"
+                    "font-size:8.5pt"
+                )
+
+                self.mechanism_table.setCellWidget(row, 2, usage)
+
+                # Preserve key-based access for existing logic.
+                self._status_labels[key] = status
+                self._editor_checks_all[key] = check
+                self._usage_labels[key] = usage
+
+                self.mechanism_table.setRowHeight(row, 46)
+                row += 1
+
         self.mechanism_table.setColumnWidth(1, 96)
+
+        self.mechanism_table.setMinimumHeight(
+            46 * len(MECHANISMS)
+            + 30 * len(MECHANISM_GROUPS)
+            + 56
+        )
+
         layout.addWidget(self.mechanism_table, 1)
 
         params_title = QLabel("Parameters"); params_title.setObjectName("paneTitle")

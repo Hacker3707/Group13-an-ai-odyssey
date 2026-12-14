@@ -42,6 +42,8 @@ MECHANISMS = (
      "Bỏ vật có v/w thấp đến khi hợp lệ, rồi thêm vật v/w cao còn vừa túi."),
     ("nonlinear_convergence", "Nonlinear convergence",
      "Tham số a giảm phi tuyến a = 2(1 - (t/T)^2)."),
+    ("cosine_convergence", "Cosine convergence",
+     "Tham số a giảm theo cosine: a = 1 + cos(pi * t/T)."),
     ("bit_mutation", "Bit mutation",
      "Lật từng bit với xác suất mutation_rate (mặc định 1/n)."),
     ("restart", "Restart",
@@ -122,6 +124,7 @@ def profile_from_solver(solver) -> Dict[str, bool]:
             v_shaped=bool(solver.v_shaped),
             two_stage_repair=bool(solver.two_stage_repair),
             nonlinear_convergence=bool(solver.nonlinear_convergence),
+            cosine_convergence=bool(solver.cosine_convergence),
             bit_mutation=bool(solver.bit_mutation),
             restart=solver.restart_after is not None,
             local_search=bool(solver.local_search),
@@ -233,6 +236,7 @@ def custom_solver_kwargs(mechanisms: Dict[str, bool], parameters: Dict) -> Dict:
         "v_shaped": m["v_shaped"],
         "two_stage_repair": m["two_stage_repair"],
         "nonlinear_convergence": m["nonlinear_convergence"],
+        "cosine_convergence": m["cosine_convergence"],
         "bit_mutation": m["bit_mutation"],
         "mutation_rate": (
             None if not m["bit_mutation"] or p["mutation_rate"] is None

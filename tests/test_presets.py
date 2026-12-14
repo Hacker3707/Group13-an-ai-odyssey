@@ -16,6 +16,7 @@ from models.preset_manager import (
     build_builtin_solver,
     profile_from_solver,
 )
+from knapsack.problem__0_1 import KnapsackInstance
 
 DATASETS = Path(__file__).resolve().parents[1] / "data" / "datasets"
 SMALL = DATASETS / "small_n10_uncorrelated.json"
@@ -95,13 +96,26 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
         self.assertEqual(data["schema_version"], 1)
 
     def test_solver_kwargs_map_every_mechanism(self):
-        preset = self.store.create("Mapped", {**self.MECHS, "restart": True},
-                                   {"mutation_rate": 0.05, "restart_after": 7,
-                                    "restart_fraction": 0.3, "local_search_passes": 4,
-                                    "population_size": 12, "b": 1.5})
+        preset = self.store.create(
+            "Mapped",
+            {**self.MECHS, "restart": True, "cosine_convergence": True},
+            {
+                "mutation_rate": 0.05,
+                "restart_after": 7,
+                "restart_fraction": 0.3,
+                "local_search_passes": 4,
+                "population_size": 12,
+                "b": 1.5,
+            },
+        )
         solver = preset.build_solver(seed=3)
         self.assertIsInstance(solver, ImprovedBinaryWOASolver)
-        self.assertEqual(profile_from_solver(solver), {**ALL_OFF, **self.MECHS, "restart": True})
+        result = solver.solve(KnapsackInstance([1, 2, 3], [3, 5, 6], 3))
+        self.assertEqual(profile_from_solver(solver), {
+            **ALL_OFF, **self.MECHS, "restart": True,
+            "cosine_convergence": True,
+        })
+        self.assertTrue(result.metadata["cosine_convergence"])
         self.assertEqual((solver.mutation_rate, solver.restart_after, solver.restart_fraction,
                           solver.local_search_passes, solver.population_size, solver.b, solver.seed),
                          (0.05, 7, 0.3, 4, 12, 1.5, 3))
@@ -254,6 +268,15 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
         self.assertEqual(shown["two_stage_repair"], "ON")
         self.assertEqual(shown["v_shaped"], "OFF")
         self.assertEqual(shown["best_elitism"], "OFF")
+        self.assertIn("cosine_convergence", self.panel._status_labels)
+        table = self.panel.mechanism_table
+        rows = {
+            table.item(row, 0).text(): row
+            for row in range(table.rowCount())
+            if table.item(row, 0) is not None
+        }
+        self.assertLess(rows["CONVERGENCE CONTROL"], rows["Cosine convergence"])
+        self.assertLess(rows["Cosine convergence"], rows["POPULATION & SOLUTION MANAGEMENT"])
 
     def test_builtin_cannot_be_edited_from_the_panel(self):
         self.panel.focus_preset("IBWOA-5 Repair + Nonlinear + Mutation")
@@ -265,6 +288,7 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
         self.panel._start_create()
         self.panel._editor_checks["local_search"].setChecked(True)
         self.panel._editor_checks["best_elitism"].setChecked(True)
+        self.panel._editor_checks["cosine_convergence"].setChecked(True)
         self.panel.param_widgets["max_iterations"].setValue(5)
         self.panel.param_widgets["population_size"].setValue(6)
         self.panel.name_edit.setText("My IBWOA-11")
@@ -275,7 +299,9 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
         self.assertEqual(created[0].mechanisms, {
             **ALL_OFF, "two_stage_repair": True, "nonlinear_convergence": True,
             "bit_mutation": True, "local_search": True, "best_elitism": True,
+            "cosine_convergence": True,
         })
+        self.assertTrue(created[0].build_solver(seed=7).cosine_convergence)
         self.assertFalse(self.panel.is_editing())
         self.assertEqual(self.panel.focused_preset_id(), created[0].id)
 

@@ -680,6 +680,7 @@ class MainWindow(QMainWindow):
             "two_stage_repair",
 
             "nonlinear_convergence",
+            "cosine_convergence",
             "bit_mutation",
             "mutation_rate",
 

@@ -17,7 +17,8 @@ bật/tắt độc lập ba cơ chế cải tiến để thực nghiệm xem cơ
                          Giai đoạn DROP bỏ vật tỉ số thấp đến khi hợp lệ,
                          giai đoạn ADD thêm vật tỉ số cao còn vừa túi.
     3. nonlinear_convergence: a giảm phi tuyến a = 2(1 - (t/T)^2).
-    4. bit_mutation        : đột biến lật bit với xác suất mutation_rate (mặc định 1/n).
+    4. cosine_convergence  : a giảm theo cosine a = 1 + cos(pi * t/T).
+    5. bit_mutation        : đột biến lật bit với xác suất mutation_rate (mặc định 1/n).
                          Hai cơ chế này độc lập để có thể đo riêng đóng góp của từng cơ chế.
 
 Ba cơ chế bổ sung (đề xuất thêm sau thực nghiệm #26, thử trên nền IBWOA-5):
@@ -46,6 +47,7 @@ Thêm IBWOA-5 (Two-stage Repair + Nonlinear Convergence + Mutation, bỏ V-shape
 Khi tắt cả ba cơ chế, thuật toán tương đương Binary WOA gốc.
 """
 
+import math
 import time
 from typing import Dict, List, Optional
 
@@ -70,6 +72,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
         v_shaped: bool = False,
         two_stage_repair: bool = False,
         nonlinear_convergence: bool = False,
+        cosine_convergence: bool = False,
         bit_mutation: bool = False,
         nonlinear_mutation: Optional[bool] = None,  # tương thích code cũ
         mutation_rate: Optional[float] = None,
@@ -107,6 +110,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
             nonlinear_convergence = bool(nonlinear_mutation)
             bit_mutation = bool(nonlinear_mutation)
         self.nonlinear_convergence = nonlinear_convergence
+        self.cosine_convergence = cosine_convergence
         self.bit_mutation = bit_mutation
         self.mutation_rate = mutation_rate
         self.restart_after = restart_after
@@ -129,6 +133,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
             parts.append("Two-stage Repair")
         if self.nonlinear_convergence:
             parts.append("Nonlinear Convergence")
+        if self.cosine_convergence:
+            parts.append("Cosine Convergence")
         if self.bit_mutation:
             parts.append("Bit Mutation")
         if self.restart_after:
@@ -364,10 +370,19 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 timed_out = True
                 break
 
-            if self.nonlinear_convergence:
-                a = 2.0 * (1.0 - (t / self.max_iterations) ** 2)
+            if self.cosine_convergence:
+                progress = t / self.max_iterations
+                a = 1.0 + math.cos(math.pi * progress)
+
+            elif self.nonlinear_convergence:
+                a = 2.0 * (
+                    1.0 - (t / self.max_iterations) ** 2
+                )
+
             else:
-                a = 2.0 - 2.0 * t / self.max_iterations
+                a = 2.0 - (
+                    2.0 * t / self.max_iterations
+                )
 
             improved = False
             for i in range(pop):
@@ -496,6 +511,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 "v_shaped": self.v_shaped,
                 "two_stage_repair": self.two_stage_repair,
                 "nonlinear_convergence": self.nonlinear_convergence,
+                "cosine_convergence": self.cosine_convergence,
                 "bit_mutation": self.bit_mutation,
                 "mutation_rate": mutation_rate,
                 "restart_after": self.restart_after,
