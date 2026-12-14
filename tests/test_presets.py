@@ -98,7 +98,13 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
     def test_solver_kwargs_map_every_mechanism(self):
         preset = self.store.create(
             "Mapped",
-            {**self.MECHS, "restart": True, "cosine_convergence": True},
+            {
+                **self.MECHS,
+                "restart": True,
+                "cosine_convergence": True,
+                "chaotic_initialization": True,
+                "opposition_initialization": True,
+            },
             {
                 "mutation_rate": 0.05,
                 "restart_after": 7,
@@ -114,8 +120,11 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
         self.assertEqual(profile_from_solver(solver), {
             **ALL_OFF, **self.MECHS, "restart": True,
             "cosine_convergence": True,
+            "chaotic_initialization": True,
+            "opposition_initialization": True,
         })
         self.assertTrue(result.metadata["cosine_convergence"])
+        self.assertGreater(result.best_value, 0)
         self.assertEqual((solver.mutation_rate, solver.restart_after, solver.restart_fraction,
                           solver.local_search_passes, solver.population_size, solver.b, solver.seed),
                          (0.05, 7, 0.3, 4, 12, 1.5, 3))

@@ -692,6 +692,8 @@ class MainWindow(QMainWindow):
 
             "vector_coefficients",
             "best_elitism",
+            "chaotic_initialization",
+            "opposition_initialization",
         )
         parameters = self._preset_config_lines(runs[0].get("preset")) if runs else []
         parameters += [

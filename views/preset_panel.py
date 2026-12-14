@@ -35,12 +35,16 @@ MECHANISM_GROUPS = [
     ),
     (
         "INITIALIZATION STRATEGY",
-        [],
+        [
+            "chaotic_initialization",
+            "opposition_initialization"
+        ],
     ),
     (
         "CONVERGENCE CONTROL",
-        ["nonlinear_convergence",
-         "cosine_convergence",],
+        [   "nonlinear_convergence",
+            "cosine_convergence"
+        ],
     ),
     (
         "POPULATION & SOLUTION MANAGEMENT",

@@ -54,6 +54,14 @@ MECHANISMS = (
      "Hệ số A và C dạng vector, mỗi chiều một giá trị ngẫu nhiên."),
     ("best_elitism", "Best elitism",
      "Đưa nghiệm tốt nhất toàn cục trở lại quần thể (thay cá thể kém nhất)."),
+    (
+        "chaotic_initialization", "Chaotic Initialization - Logistic Map",
+        "Tạo quần thể ban đầu bằng chuỗi hỗn loạn (chaotic sequence), nhằm tăng tính đa dạng và khả năng phân bố nghiệm theo Logistic Map",
+    ),
+    (
+        "opposition_initialization", "Opposition-Based Initialization",
+        "tạo thêm các nghiệm đối lập với nghiệm ban đầu, rồi chọn lọc để có quần thể khởi đầu tốt hơn."
+    ),
 )
 MECHANISM_KEYS = tuple(key for key, _, _ in MECHANISMS)
 MECHANISM_LABELS = {key: label for key, label, _ in MECHANISMS}
@@ -130,6 +138,8 @@ def profile_from_solver(solver) -> Dict[str, bool]:
             local_search=bool(solver.local_search),
             vector_coefficients=bool(solver.vector_coefficients),
             best_elitism=bool(solver.best_elitism),
+            chaotic_initialization=bool(solver.chaotic_initialization),
+            opposition_initialization=bool(solver.opposition_initialization),
         )
     elif isinstance(solver, BinaryCoeffVectorWOASolver):
         # Hệ số A, C dạng vector; vẫn dùng sigmoid và sửa nghiệm một giai đoạn.
@@ -248,6 +258,8 @@ def custom_solver_kwargs(mechanisms: Dict[str, bool], parameters: Dict) -> Dict:
         "local_search_passes": int(p["local_search_passes"]),
         "vector_coefficients": m["vector_coefficients"],
         "best_elitism": m["best_elitism"],
+        "chaotic_initialization": m["chaotic_initialization"],
+        "opposition_initialization": m["opposition_initialization"],
     }
 
 

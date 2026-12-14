@@ -49,7 +49,7 @@ Khi tắt cả ba cơ chế, thuật toán tương đương Binary WOA gốc.
 
 import math
 import time
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -82,6 +82,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
         local_search_passes: int = 20,
         vector_coefficients: bool = False,
         best_elitism: bool = False,
+        chaotic_initialization: bool = False,
+        opposition_initialization: bool = False,
         name: Optional[str] = None,
     ):
         if population_size < 2:
@@ -119,6 +121,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
         self.local_search_passes = local_search_passes
         self.vector_coefficients = vector_coefficients
         self.best_elitism = best_elitism
+        self.chaotic_initialization = chaotic_initialization
+        self.opposition_initialization = opposition_initialization
         self.name = name or self._default_name()
 
     # ------------------------------------------------------------------
@@ -308,28 +312,20 @@ class ImprovedBinaryWOASolver(BaseSolver):
         order_asc = np.argsort(ratios, kind="stable")      # dùng cho giai đoạn DROP
         order_desc = np.argsort(-ratios, kind="stable")    # dùng cho giai đoạn ADD
 
-        positions = rng.uniform(LOWER_BOUND, UPPER_BOUND, size=(pop, n))
-        solutions = np.zeros((pop, n), dtype=np.int8)
-        # Lưu fitness của từng cá thể để tìm cá thể tệ nhất mà không phải
-        # đánh giá lại toàn bộ quần thể ở cuối mỗi vòng.
-        fitness_values = np.zeros(pop, dtype=np.int64)
+        positions, solutions, fitness_values = _initialize_population(
+            self,
+            instance,
+            order_asc,
+            order_desc,
+            rng,
+        )
 
-        best_value = 0
-        best_weight = 0
-        best_selection = np.zeros(n, dtype=np.int8)
-        best_position = positions[0].copy()
-
-        evaluations = 0
-        for i in range(pop):
-            sol = (rng.random(n) < self._sigmoid(positions[i])).astype(np.int8)
-            sol = self._repair(sol, instance, order_asc, order_desc)
-            solutions[i] = sol
-            value = instance.value(sol)
-            fitness_values[i] = value
-            evaluations += 1
-            if value > best_value:
-                best_value, best_weight = value, instance.weight(sol)
-                best_selection, best_position = sol.copy(), positions[i].copy()
+        initial_best = int(np.argmax(fitness_values))
+        best_selection = solutions[initial_best].copy()
+        best_value = int(fitness_values[initial_best])
+        best_weight = instance.weight(best_selection)
+        best_position = positions[initial_best].copy()
+        evaluations = 2 * pop if self.opposition_initialization else pop
 
         ls_moves = 0
         ls_candidate_checks = 0
@@ -524,6 +520,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 "local_search_fitness_evaluations": ls_fitness_evaluations,
                 "vector_coefficients": self.vector_coefficients,
                 "best_elitism": self.best_elitism,
+                "chaotic_initialization": self.chaotic_initialization,
+                "opposition_initialization": self.opposition_initialization,
                 "evaluations": evaluations,
                 "timed_out": timed_out,
                 "timeout_limit": timeout,
@@ -621,3 +619,140 @@ def summarize_solver_runs(results: List[SolverResult], optimal_value: int) -> Di
         "mean_local_search_candidate_checks": float(np.mean(local_search_checks)),
         "mean_backtracking_nodes": float(np.mean(valid_nodes)) if valid_nodes else None,
     }
+
+def _logistic_initialization(
+    pop: int,
+    n: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """
+    Sinh quần thể vị trí ban đầu bằng Logistic Map.
+    Trả về ma trận positions có kích thước (pop, n).
+    """
+
+    total = pop * n
+
+    # Giá trị khởi đầu ngẫu nhiên trong (0, 1)
+    z = rng.uniform(0.1, 0.9)
+
+    # Bỏ qua một số bước đầu để giảm ảnh hưởng
+    # của giá trị khởi tạo ban đầu.
+    for _ in range(20):
+        z = 4.0 * z * (1.0 - z)
+
+    chaotic_values = np.empty(total, dtype=float)
+
+    for i in range(total):
+        z = 4.0 * z * (1.0 - z)
+        chaotic_values[i] = z
+
+    chaotic_values = chaotic_values.reshape(pop, n)
+
+    positions = (
+        LOWER_BOUND
+        + (UPPER_BOUND - LOWER_BOUND) * chaotic_values
+    )
+
+    return positions
+
+def _initialize_population(
+    solver: ImprovedBinaryWOASolver,
+    instance: KnapsackInstance,
+    order_asc: np.ndarray,
+    order_desc: np.ndarray,
+    rng: np.random.Generator,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    pop = solver.population_size
+    n = instance.n
+
+    # 1. Sinh vị trí gốc
+    if solver.chaotic_initialization:
+        base_positions = _logistic_initialization(pop, n, rng)
+    else:
+        base_positions = rng.uniform(
+            LOWER_BOUND,
+            UPPER_BOUND,
+            size=(pop, n),
+        )
+
+    base_solutions = []
+
+    # 2. Giải mã và Repair nghiệm gốc
+    for i in range(pop):
+        sol = (
+            rng.random(n)
+            < solver._sigmoid(base_positions[i])
+        ).astype(np.int8)
+
+        sol = solver._repair(
+            sol,
+            instance,
+            order_asc,
+            order_desc,
+        )
+
+        base_solutions.append(sol)
+
+    base_solutions = np.asarray(
+        base_solutions,
+        dtype=np.int8,
+    )
+
+    # Nếu không bật OBL thì trả về quần thể gốc
+    if not solver.opposition_initialization:
+        positions = base_positions.copy()
+        solutions = base_solutions
+
+    else:
+        # 3. Sinh nghiệm đối lập
+        opposite_solutions = 1 - base_solutions
+
+        # 4. Repair nghiệm đối lập
+        for i in range(pop):
+            opposite_solutions[i] = solver._repair(
+                opposite_solutions[i],
+                instance,
+                order_asc,
+                order_desc,
+            )
+
+        # 5. Kết hợp hai nhóm
+        all_solutions = np.vstack([
+            base_solutions,
+            opposite_solutions,
+        ])
+
+        # 6. Đồng bộ vị trí thực với nghiệm nhị phân
+        opposite_positions = np.vstack([
+            solver._align_position(base_positions[i], opposite_solutions[i])
+            for i in range(pop)
+        ])
+
+        all_positions = np.vstack([
+            base_positions,
+            opposite_positions,
+        ])
+
+        # 7. Đánh giá fitness
+        all_fitness = np.asarray([
+            instance.value(sol)
+            for sol in all_solutions
+        ], dtype=np.int64)
+
+        # 8. Chọn Top Population
+        selected_indices = np.argsort(
+            -all_fitness,
+            kind="stable",
+        )[:pop]
+
+        solutions = all_solutions[selected_indices].copy()
+        positions = all_positions[selected_indices].copy()
+        fitness_values = all_fitness[selected_indices].copy()
+
+    if not solver.opposition_initialization:
+        fitness_values = np.asarray([
+            instance.value(sol)
+            for sol in solutions
+        ], dtype=np.int64)
+
+    return positions, solutions, fitness_values
