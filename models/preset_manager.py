@@ -60,15 +60,13 @@ MECHANISMS = (
     ),
     (
         "opposition_initialization", "Opposition-Based Initialization",
-        "tạo thêm các nghiệm đối lập với nghiệm ban đầu, rồi chọn lọc để có quần thể khởi đầu tốt hơn."
+        "Tạo thêm các nghiệm đối lập với nghiệm ban đầu, rồi chọn lọc để có quần thể khởi đầu tốt hơn."
     ),
 )
 MECHANISM_KEYS = tuple(key for key, _, _ in MECHANISMS)
 MECHANISM_LABELS = {key: label for key, label, _ in MECHANISMS}
 
 DEFAULT_PARAMETERS = {
-    "population_size": 30,
-    "max_iterations": 100,
     "b": 1.0,
     "mutation_rate": None,       # None nghĩa là 1/n
     "restart_after": 15,
@@ -154,11 +152,7 @@ def profile_from_solver(solver) -> Dict[str, bool]:
 
 
 def parameters_from_solver(solver) -> Dict:
-    params = {
-        "population_size": solver.population_size,
-        "max_iterations": solver.max_iterations,
-        "b": solver.b,
-    }
+    params = {"b": solver.b}
     if isinstance(solver, ImprovedBinaryWOASolver):
         params.update(
             mutation_rate=solver.mutation_rate,
@@ -196,16 +190,25 @@ class Preset:
         """Khóa dùng để nhóm kết quả: tên variant cũ cho built-in, tên preset cho custom."""
         return self.solver_key if self.is_builtin else self.name
 
-    def solver_kwargs(self) -> Dict:
+    def solver_kwargs(self, population_size=30, max_iterations=100) -> Dict:
         """Tham số truyền vào ImprovedBinaryWOASolver cho Custom Preset."""
         if self.is_builtin:
             raise PresetError("Built-in presets are executed by their original solver.")
-        return custom_solver_kwargs(self.mechanisms, self.parameters)
+        return custom_solver_kwargs(
+            self.mechanisms,
+            self.parameters,
+            population_size=population_size,
+            max_iterations=max_iterations,
+        )
 
     def build_solver(self, seed=None, population_size=30, max_iterations=100):
         if self.is_builtin:
             return build_builtin_solver(self.solver_key, population_size, max_iterations, seed)
-        return ImprovedBinaryWOASolver(seed=seed, name=self.name, **self.solver_kwargs())
+        return ImprovedBinaryWOASolver(
+            seed=seed,
+            name=self.name,
+            **self.solver_kwargs(population_size, max_iterations),
+        )
 
     def snapshot(self) -> Dict:
         """Bản sao bất biến của cấu hình tại thời điểm chạy, dùng để tái lập thực nghiệm."""
@@ -217,11 +220,13 @@ class Preset:
             "base_preset": self.base_preset,
             "solver_key": self.solver_key,
             "mechanism_profile": dict(self.mechanisms),
-            "parameters": dict(self.parameters),
+            "parameters": {
+                key: value
+                for key, value in self.parameters.items()
+                if key in DEFAULT_PARAMETERS
+            },
             "preset_updated_at": self.updated_at,
         }
-        if not self.is_builtin:
-            snap["solver_parameters"] = self.solver_kwargs()
         return copy.deepcopy(snap)
 
     def to_json(self) -> Dict:
@@ -232,16 +237,32 @@ class Preset:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "mechanisms": {key: bool(self.mechanisms.get(key, False)) for key in MECHANISM_KEYS},
-            "parameters": dict(self.parameters),
+            "parameters": {
+                key: value
+                for key, value in self.parameters.items()
+                if key in DEFAULT_PARAMETERS
+            },
         }
 
 
-def custom_solver_kwargs(mechanisms: Dict[str, bool], parameters: Dict) -> Dict:
+def custom_solver_kwargs(
+    mechanisms: Dict[str, bool],
+    parameters: Dict,
+    population_size=30,
+    max_iterations=100,
+) -> Dict:
     m = {key: bool(mechanisms.get(key, False)) for key in MECHANISM_KEYS}
-    p = {**DEFAULT_PARAMETERS, **(parameters or {})}
+    p = {
+        **DEFAULT_PARAMETERS,
+        **{
+            key: value
+            for key, value in (parameters or {}).items()
+            if key in DEFAULT_PARAMETERS
+        },
+    }
     return {
-        "population_size": int(p["population_size"]),
-        "max_iterations": int(p["max_iterations"]),
+        "population_size": int(population_size),
+        "max_iterations": int(max_iterations),
         "b": float(p["b"]),
         "v_shaped": m["v_shaped"],
         "two_stage_repair": m["two_stage_repair"],
@@ -361,7 +382,12 @@ class PresetStore:
 
     def _from_json(self, item) -> Preset:
         mechanisms = {key: bool(item.get("mechanisms", {}).get(key, False)) for key in MECHANISM_KEYS}
-        parameters = {**DEFAULT_PARAMETERS, **item.get("parameters", {})}
+        parameters = {
+            key: value
+            for key, value in item.get("parameters", {}).items()
+            if key in DEFAULT_PARAMETERS
+        }
+        parameters = {**DEFAULT_PARAMETERS, **parameters}
         self._validate(item["name"], mechanisms, parameters, check_unique=False)
         return Preset(
             id=item["id"],
@@ -415,11 +441,23 @@ class PresetStore:
         unknown = set(mechanisms) - set(MECHANISM_KEYS)
         if unknown:
             raise PresetError(f"Cơ chế không hợp lệ: {', '.join(sorted(unknown))}")
-        p = {**DEFAULT_PARAMETERS, **parameters}
-        if not 2 <= int(p["population_size"]) <= 1000:
-            raise PresetError("Population size phải nằm trong [2, 1000].")
-        if not 1 <= int(p["max_iterations"]) <= 10000:
-            raise PresetError("Maximum iterations phải nằm trong [1, 10000].")
+        allowed_parameters = set(DEFAULT_PARAMETERS) | {
+            "population_size",
+            "max_iterations",
+        }
+        unknown_parameters = set(parameters) - allowed_parameters
+        if unknown_parameters:
+            raise PresetError(
+                f"Tham số preset không hợp lệ: {', '.join(sorted(unknown_parameters))}"
+            )
+        p = {
+            **DEFAULT_PARAMETERS,
+            **{
+                key: value
+                for key, value in parameters.items()
+                if key in DEFAULT_PARAMETERS
+            },
+        }
         if p["mutation_rate"] is not None and not 0.0 < float(p["mutation_rate"]) <= 1.0:
             raise PresetError("Mutation rate phải nằm trong (0, 1] hoặc để 1/n.")
         # Constructor thật kiểm tra các ràng buộc còn lại (b > 0, restart, passes...).

@@ -360,8 +360,6 @@ class PresetPanel(QWidget):
             widget.setSingleStep(step); widget.setValue(value)
             return widget
 
-        self.param_widgets["population_size"] = spin(2, 1000, 30)
-        self.param_widgets["max_iterations"] = spin(1, 10000, 100, 10)
         self.param_widgets["b"] = dspin(0.01, 10.0, 1.0, 0.1, 2)
         mutation = dspin(0.0, 1.0, 0.0, 0.005, 4)
         mutation.setSpecialValueText("1/n (auto)")    # 0 nghĩa là dùng 1/n
@@ -370,7 +368,6 @@ class PresetPanel(QWidget):
         self.param_widgets["restart_fraction"] = dspin(0.05, 1.0, 0.5, 0.05, 2)
         self.param_widgets["local_search_passes"] = spin(1, 1000, 20)
         labels = (
-            ("population_size", "Population size"), ("max_iterations", "Max iterations"),
             ("b", "Spiral b"), ("mutation_rate", "Mutation rate"),
             ("restart_after", "Restart after (iters)"), ("restart_fraction", "Restart fraction"),
             ("local_search_passes", "Local search passes"),
@@ -690,8 +687,6 @@ class PresetPanel(QWidget):
         mechanisms = {key: check.isChecked() for key, check in self._editor_checks.items()}
         mutation = self.param_widgets["mutation_rate"].value()
         parameters = {
-            "population_size": self.param_widgets["population_size"].value(),
-            "max_iterations": self.param_widgets["max_iterations"].value(),
             "b": round(self.param_widgets["b"].value(), 4),
             "mutation_rate": None if mutation == 0.0 else round(mutation, 6),
             "restart_after": self.param_widgets["restart_after"].value(),

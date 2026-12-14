@@ -21,8 +21,6 @@
         "opposition_initialization": false
       },
       "parameters": {
-        "population_size": 30,
-        "max_iterations": 100,
         "b": 1.0,
         "mutation_rate": null,
         "restart_after": 15,
@@ -50,8 +48,6 @@
         "opposition_initialization": false
       },
       "parameters": {
-        "population_size": 30,
-        "max_iterations": 100,
         "b": 1.0,
         "mutation_rate": null,
         "restart_after": 15,
@@ -79,8 +75,60 @@
         "opposition_initialization": false
       },
       "parameters": {
-        "population_size": 30,
-        "max_iterations": 100,
+        "b": 1.0,
+        "mutation_rate": null,
+        "restart_after": 15,
+        "restart_fraction": 0.5,
+        "local_search_passes": 20
+      }
+    },
+    {
+      "id": "custom:ibwoa-14-e68eb5b0",
+      "name": "IBWOA-14",
+      "base_preset": "IBWOA-3B Bit Mutation",
+      "created_at": "2026-12-14T22:13:24",
+      "updated_at": "2026-12-14T22:13:24",
+      "mechanisms": {
+        "v_shaped": false,
+        "two_stage_repair": false,
+        "nonlinear_convergence": false,
+        "cosine_convergence": true,
+        "bit_mutation": true,
+        "restart": true,
+        "local_search": false,
+        "vector_coefficients": false,
+        "best_elitism": false,
+        "chaotic_initialization": true,
+        "opposition_initialization": false
+      },
+      "parameters": {
+        "b": 1.0,
+        "mutation_rate": null,
+        "restart_after": 15,
+        "restart_fraction": 0.5,
+        "local_search_passes": 20
+      }
+    },
+    {
+      "id": "custom:ibwoa-15-994cc665",
+      "name": "IBWOA-15",
+      "base_preset": "custom:ibwoa-14-e68eb5b0",
+      "created_at": "2026-12-14T22:13:57",
+      "updated_at": "2026-12-14T22:13:57",
+      "mechanisms": {
+        "v_shaped": false,
+        "two_stage_repair": false,
+        "nonlinear_convergence": false,
+        "cosine_convergence": true,
+        "bit_mutation": false,
+        "restart": false,
+        "local_search": true,
+        "vector_coefficients": true,
+        "best_elitism": true,
+        "chaotic_initialization": false,
+        "opposition_initialization": true
+      },
+      "parameters": {
         "b": 1.0,
         "mutation_rate": null,
         "restart_after": 15,

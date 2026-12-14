@@ -84,16 +84,44 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
     }
 
     def test_create_persists_and_reloads(self):
-        preset = self.store.create("My IBWOA-11", self.MECHS, {"max_iterations": 80},
-                                   base_preset="IBWOA-5 Repair + Nonlinear + Mutation")
+        preset = self.store.create(
+            "My IBWOA-11",
+            self.MECHS,
+            {"population_size": 80, "max_iterations": 9, "b": 1.4},
+            base_preset="IBWOA-5 Repair + Nonlinear + Mutation",
+        )
         reloaded = PresetStore(self.path)
         self.assertEqual([p.name for p in reloaded.custom_presets()], ["My IBWOA-11"])
         again = reloaded.get(preset.id)
         self.assertEqual(again.mechanisms, {**ALL_OFF, **self.MECHS})
-        self.assertEqual(again.parameters["max_iterations"], 80)
+        self.assertEqual(again.parameters["b"], 1.4)
+        self.assertNotIn("population_size", again.parameters)
+        self.assertNotIn("max_iterations", again.parameters)
         self.assertEqual(again.base_preset, "IBWOA-5 Repair + Nonlinear + Mutation")
         data = json.loads(self.path.read_text(encoding="utf-8"))
         self.assertEqual(data["schema_version"], 1)
+        self.assertNotIn("population_size", data["presets"][0]["parameters"])
+        self.assertNotIn("max_iterations", data["presets"][0]["parameters"])
+
+    def test_legacy_run_settings_are_ignored_and_removed_on_save(self):
+        preset = self.store.create("Legacy", {}, {"b": 1.2})
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data["presets"][0]["parameters"].update({
+            "population_size": 11,
+            "max_iterations": 17,
+        })
+        self.path.write_text(json.dumps(data), encoding="utf-8")
+
+        reloaded = PresetStore(self.path)
+        legacy = reloaded.get(preset.id)
+        self.assertEqual(legacy.parameters["b"], 1.2)
+        self.assertNotIn("population_size", legacy.parameters)
+        self.assertNotIn("max_iterations", legacy.parameters)
+
+        reloaded.update(preset.id, "Legacy", {}, {"b": 1.3})
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertNotIn("population_size", saved["presets"][0]["parameters"])
+        self.assertNotIn("max_iterations", saved["presets"][0]["parameters"])
 
     def test_solver_kwargs_map_every_mechanism(self):
         preset = self.store.create(
@@ -110,11 +138,10 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
                 "restart_after": 7,
                 "restart_fraction": 0.3,
                 "local_search_passes": 4,
-                "population_size": 12,
                 "b": 1.5,
             },
         )
-        solver = preset.build_solver(seed=3)
+        solver = preset.build_solver(seed=3, population_size=12, max_iterations=23)
         self.assertIsInstance(solver, ImprovedBinaryWOASolver)
         result = solver.solve(KnapsackInstance([1, 2, 3], [3, 5, 6], 3))
         self.assertEqual(profile_from_solver(solver), {
@@ -126,8 +153,9 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
         self.assertTrue(result.metadata["cosine_convergence"])
         self.assertGreater(result.best_value, 0)
         self.assertEqual((solver.mutation_rate, solver.restart_after, solver.restart_fraction,
-                          solver.local_search_passes, solver.population_size, solver.b, solver.seed),
-                         (0.05, 7, 0.3, 4, 12, 1.5, 3))
+                          solver.local_search_passes, solver.population_size,
+                          solver.max_iterations, solver.b, solver.seed),
+                         (0.05, 7, 0.3, 4, 12, 23, 1.5, 3))
 
     def test_disabled_mechanisms_do_not_leak_parameters(self):
         preset = self.store.create("Lean", {"two_stage_repair": True}, {"mutation_rate": 0.2})
@@ -147,7 +175,7 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
 
     def test_invalid_parameters_are_rejected(self):
         with self.assertRaises(PresetError):
-            self.store.create("Bad P", {}, {"population_size": 1})
+            self.store.create("Bad b", {}, {"b": 0})
         with self.assertRaises(PresetError):
             self.store.create("Bad fraction", {"restart": True}, {"restart_fraction": 0})
         self.assertEqual(self.store.custom_presets(), [])
@@ -170,7 +198,7 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
     def test_invalid_entry_is_skipped_but_kept_in_file(self):
         good = self.store.create("Good", {}, {})
         data = json.loads(self.path.read_text(encoding="utf-8"))
-        data["presets"].append({"id": "custom:bad", "name": "Bad", "parameters": {"population_size": 0}})
+        data["presets"].append({"id": "custom:bad", "name": "Bad", "parameters": {"b": 0}})
         self.path.write_text(json.dumps(data), encoding="utf-8")
         store = PresetStore(self.path)
         self.assertEqual([p.id for p in store.custom_presets()], [good.id])
@@ -210,17 +238,30 @@ class TestCustomPresetExecution(TempStoreMixin, unittest.TestCase):
         self.assertEqual(histories["All off"], histories["Original Binary WOA"])
 
     def test_mechanisms_change_behaviour(self):
-        plain = self.store.create("Plain", {}, {"max_iterations": 30})
-        repaired = self.store.create("Repaired", {"two_stage_repair": True}, {"max_iterations": 30})
-        result = self.model.run_woa_experiment(MEDIUM, presets=[plain, repaired], run_count=3, seed=0)
+        plain = self.store.create("Plain", {})
+        repaired = self.store.create("Repaired", {"two_stage_repair": True})
+        result = self.model.run_woa_experiment(
+            MEDIUM,
+            presets=[plain, repaired],
+            run_count=3,
+            seed=0,
+            max_iterations=30,
+        )
         summary = result["summary_by_algorithm"]
         self.assertNotEqual(summary["Plain"]["mean_value"], summary["Repaired"]["mean_value"])
         self.assertEqual(result["runs"][0]["max_iterations"], 30)
 
     def test_results_keep_the_configuration_used_at_run_time(self):
         preset = self.store.create("Snapshot me", {"bit_mutation": True},
-                                   {"population_size": 6, "max_iterations": 4})
-        result = self.model.run_woa_experiment(SMALL, presets=[preset], run_count=2, seed=40)
+                                   {"b": 1.2})
+        result = self.model.run_woa_experiment(
+            SMALL,
+            presets=[preset],
+            run_count=2,
+            seed=40,
+            population_size=6,
+            max_iterations=4,
+        )
         self.store.update(preset.id, "Snapshot me", {"local_search": True}, {})
         self.store.delete(preset.id)
 
@@ -228,10 +269,19 @@ class TestCustomPresetExecution(TempStoreMixin, unittest.TestCase):
         self.assertEqual(snapshot["preset_name"], "Snapshot me")
         self.assertEqual(snapshot["preset_kind"], "custom")
         self.assertEqual(snapshot["mechanism_profile"], {**ALL_OFF, "bit_mutation": True})
-        self.assertEqual(snapshot["parameters"]["population_size"], 6)
-        self.assertEqual(snapshot["solver_parameters"]["max_iterations"], 4)
+        self.assertEqual(snapshot["parameters"]["b"], 1.2)
+        self.assertNotIn("population_size", snapshot["parameters"])
+        self.assertNotIn("max_iterations", snapshot["parameters"])
         experiment = result["experiment"]
         self.assertEqual((experiment["base_seed"], experiment["run_count"]), (40, 2))
+        self.assertEqual(
+            (experiment["population_size"], experiment["max_iterations"]),
+            (6, 4),
+        )
+        self.assertEqual(
+            (result["runs"][0]["population_size"], result["runs"][0]["max_iterations"]),
+            (6, 4),
+        )
         self.assertEqual(experiment["presets"][0]["preset_id"], preset.id)
 
         path = self.model.save_experiment_record(result, Path(self.tmp.name) / "logs")
@@ -246,7 +296,10 @@ class TestCustomPresetExecution(TempStoreMixin, unittest.TestCase):
         snapshot = result["runs"][0]["preset"]
         self.assertEqual(snapshot["preset_kind"], "builtin")
         self.assertTrue(snapshot["mechanism_profile"]["restart"])
-        self.assertEqual(snapshot["parameters"]["population_size"], 5)
+        self.assertEqual(result["experiment"]["population_size"], 5)
+        self.assertEqual(result["experiment"]["max_iterations"], 3)
+        self.assertNotIn("population_size", snapshot["parameters"])
+        self.assertNotIn("max_iterations", snapshot["parameters"])
 
 
 class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
@@ -298,8 +351,10 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
         self.panel._editor_checks["local_search"].setChecked(True)
         self.panel._editor_checks["best_elitism"].setChecked(True)
         self.panel._editor_checks["cosine_convergence"].setChecked(True)
-        self.panel.param_widgets["max_iterations"].setValue(5)
-        self.panel.param_widgets["population_size"].setValue(6)
+        self.window.population_size_spin.setValue(6)
+        self.window.max_iterations_spin.setValue(5)
+        self.assertNotIn("population_size", self.panel.editor_values()[1])
+        self.assertNotIn("max_iterations", self.panel.editor_values()[1])
         self.panel.name_edit.setText("My IBWOA-11")
         self.panel._request_save()
 
@@ -316,12 +371,23 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
 
         from models.woa_experiment_worker import WOAExperimentWorker
         results = []
-        worker = WOAExperimentWorker(self.controller.model, SMALL, [created[0]], 2, 7, save_record=False)
+        worker = WOAExperimentWorker(
+            self.controller.model,
+            SMALL,
+            [created[0]],
+            2,
+            7,
+            save_record=False,
+            population_size=self.window.selected_population_size(),
+            max_iterations=self.window.selected_max_iterations(),
+        )
         worker.finished_signal.connect(results.append)
         worker.run()
         self.window.show_experiment_results(results[0])
         self.assertEqual(self.window.algorithm_comparison_table.item(0, 1).text(), "My IBWOA-11")
         self.assertEqual(self.window.algorithm_history_table.rowCount(), 1)
+        self.assertEqual(results[0]["experiment"]["population_size"], 6)
+        self.assertEqual(results[0]["experiment"]["max_iterations"], 5)
 
 
 if __name__ == "__main__":

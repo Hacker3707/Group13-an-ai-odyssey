@@ -111,6 +111,8 @@ class MainController:
             self.view.selected_run_count(),
             self.view.selected_seed(),
             self.view,
+            population_size=self.view.selected_population_size(),
+            max_iterations=self.view.selected_max_iterations(),
         )
         self.worker.finished_signal.connect(self.view.show_experiment_results)
         self.worker.error_signal.connect(self.view.show_error)
@@ -133,6 +135,8 @@ class MainController:
             run_count,
             self.view.selected_seed(),
             self.view,
+            population_size=self.view.selected_population_size(),
+            max_iterations=self.view.selected_max_iterations(),
         )
         self.worker.progress_signal.connect(self.view.update_benchmark_progress)
         self.worker.finished_signal.connect(self.view.show_full_benchmark_results)

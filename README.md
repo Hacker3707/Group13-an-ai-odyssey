@@ -7,7 +7,9 @@ Uhh gonna call it the Whale Backsack Solver!
 Run `python -m pip install -r requirements.txt`, then launch the app with
 `python main.py`. On the **Algorithms** page, choose **WOA**, select a dataset
 and one or more variants, set the run count and seed, then select **Run WOA
-Experiment**. Runs execute in a background thread; the Results tab shows
+Experiment**. Population size and maximum iterations are shared experiment
+settings applied equally to every selected variant. Runs execute in a
+background thread; the Results tab shows
 per-algorithm comparison statistics and separate tabs with that variant's
 configuration and individual runs. The Overview page's **Run Full Benchmark**
 button runs Original Backtracking and Binary WOA across the standard datasets
@@ -22,16 +24,17 @@ With the **WOA** family selected, the variant area has two panels:
   WOA, IBWOA-1 to IBWOA-10) and custom presets. Tick presets to run them in
   the same experiment; click a name to inspect it. Changing the inspected
   preset never clears the ticks.
-- **Mechanism Profile** (right): ON/OFF state of the eight mechanisms for the
+- **Mechanism Profile** (right): ON/OFF state of the mechanisms for the
   inspected preset, read from the real solver configuration, plus badges that
   show which presets use each mechanism (inherited mechanisms included).
 
 **Create New Preset** starts from the inspected preset (or a blank
 configuration), lets you toggle mechanisms and set parameters, and saves the
 result to `data/custom_presets.json`. Built-in presets are read-only; custom
-presets can be edited or deleted. Custom presets always run through
-`ImprovedBinaryWOASolver` with the saved parameters; run *k* uses seed
-`seed + k - 1`.
+presets can be edited or deleted. Presets store mechanisms and algorithm-specific
+parameters; population size, maximum iterations, run count and seed belong to the
+shared experiment settings. Custom presets always run through
+`ImprovedBinaryWOASolver`; run *k* uses seed `seed + k - 1`.
 
 Each WOA experiment is saved to `data/experiment_logs/EXP-*.json` (ignored by
 git) with the preset name, type, mechanism profile, population size, maximum
