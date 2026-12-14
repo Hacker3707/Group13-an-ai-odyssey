@@ -39,11 +39,20 @@ class BranchAndBoundBacktrackingSolver(BaseSolver):
         self,
         instance: KnapsackInstance,
         timeout: Optional[float] = 60.0,
+        *,
+        initial_solution: Optional[List[int]] = None,
     ) -> SolverResult:
+        """Solve exactly, optionally starting from a feasible binary incumbent.
+
+        The initial solution is a lower bound, not a restriction on the search.
+        """
         if not isinstance(instance, KnapsackInstance):
             raise TypeError("instance must be an instance of KnapsackInstance.")
         if timeout is not None and timeout < 0:
             raise ValueError("timeout must be non-negative or None.")
+
+        if initial_solution is not None and not instance.is_feasible(initial_solution):
+            raise ValueError("initial_solution must be a feasible binary vector.")
 
         start_time = time.perf_counter()
         n = instance.n
@@ -61,16 +70,18 @@ class BranchAndBoundBacktrackingSolver(BaseSolver):
         # Thứ tự duyệt DFS: theo density_order nếu bật Branch Ordering, ngược lại theo thứ tự gốc
         traversal_order = density_order if self.branch_ordering else list(range(n))
 
-        best_value = 0
-        best_weight = 0
-        best_selection = [0] * n
+        best_selection = ([int(bit) for bit in initial_solution]
+                          if initial_solution is not None else [0] * n)
+        best_value = instance.value(best_selection) if initial_solution is not None else 0
+        best_weight = instance.weight(best_selection) if initial_solution is not None else 0
+        initial_value = best_value
         current_selection = [0] * n
 
         nodes_visited = 0
         nodes_to_best = 0
         time_to_best = 0.0
         timed_out = False
-        convergence_history: List[int] = []
+        convergence_history: List[int] = [best_value] if best_value > 0 else []
         nodes_pruned_bound = 0
 
         def upper_bound(depth: int, cur_weight: int, cur_value: int) -> int:
@@ -172,6 +183,8 @@ class BranchAndBoundBacktrackingSolver(BaseSolver):
                 "branch_ordering": self.branch_ordering,
                 "bound_pruning": self.bound_pruning,
                 "nodes_pruned_bound": nodes_pruned_bound,
+                "initial_value": initial_value,
+                "initial_solution_provided": initial_solution is not None,
             },
         )
 
