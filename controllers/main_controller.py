@@ -4,6 +4,7 @@ from models.knapsack_model import KnapsackModel
 from models.backtracking_worker import BacktrackingWorker
 from models.full_benchmark_worker import FullBenchmarkWorker
 from models.woa_experiment_worker import WOAExperimentWorker
+from models.backtracking_experiment_worker import BacktrackingExperimentWorker
 from models.preset_manager import BUILTIN_DEFINITIONS, PresetError, PresetStore
 
 
@@ -11,6 +12,7 @@ class MainController:
     """Điều phối View và Model."""
 
     # Nhãn hiển thị của Built-in Preset -> tên variant trong Model (giữ cho code cũ).
+    BACKTRACKING_TIMEOUT = 30.0
     WOA_VARIANT_NAMES = {label: key for key, label, _ in BUILTIN_DEFINITIONS}
 
     def __init__(self, view, preset_store=None):
@@ -18,6 +20,7 @@ class MainController:
         self.model = KnapsackModel()
         self.presets = preset_store or PresetStore()
         self.worker = None
+        self.graph_worker = None
 
         self.view.run_backtracking_requested.connect(
             self.run_backtracking
@@ -26,6 +29,7 @@ class MainController:
         self.view.run_full_benchmark_requested.connect(self.run_full_benchmark)
         self.view.preset_save_requested.connect(self.save_preset)
         self.view.preset_delete_requested.connect(self.delete_preset)
+        self.view.graph_backtracking_requested.connect(self.run_graph_backtracking)
         self.load_datasets()
         self.refresh_presets()
         if self.presets.load_warning:
@@ -79,12 +83,30 @@ class MainController:
         if not file_path:
             self.view.show_warning("Please select a dataset.")
             return
+        variants = self.view.selected_algorithm_variants()
+        if not variants:
+            self.view.show_warning("Please select at least one Backtracking variant.")
+            return
 
         self.view.set_running(True)
-        self.worker = BacktrackingWorker(self.model, file_path, self.view)
-        self.worker.finished_signal.connect(self.view.show_result)
+        self.worker = BacktrackingExperimentWorker(
+            self.model, file_path, variants, timeout=self.BACKTRACKING_TIMEOUT, parent=self.view,
+        )
+        self.worker.finished_signal.connect(self.view.show_experiment_results)
         self.worker.error_signal.connect(self.view.show_error)
         self.worker.start()
+
+    def run_graph_backtracking(self, file_path, variants, timeout):
+        """Chạy Backtracking trên dataset đang vẽ để so sánh trong tab Graphs."""
+        if self.graph_worker is not None and self.graph_worker.isRunning():
+            self.view.graph_panel.show_backtracking_error("a comparison run is already in progress.")
+            return
+        self.graph_worker = BacktrackingExperimentWorker(
+            self.model, file_path, variants, timeout=timeout, parent=self.view, purpose="comparison",
+        )
+        self.graph_worker.finished_signal.connect(self.view.graph_panel.add_backtracking)
+        self.graph_worker.error_signal.connect(self.view.graph_panel.show_backtracking_error)
+        self.graph_worker.start()
 
     def run_woa(self):
         file_path = self.view.selected_dataset_path()

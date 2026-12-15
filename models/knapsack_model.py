@@ -5,6 +5,7 @@ from statistics import mean, pstdev
 from pathlib import Path
 
 from algorithms.backtracking import OriginalBacktrackingSolver
+from algorithms.backtracking_branch_and_bound import build_backtracking_variants
 from knapsack.problem__0_1 import KnapsackInstance
 from models.preset_manager import (
     BUILTIN_PRESETS,
@@ -137,6 +138,7 @@ class KnapsackModel:
                 runs.append({
                     "run": run_index + 1,
                     "variant": variant,
+                    "family": "WOA",
                     "algorithm": result.algorithm_name,
                     "preset_name": preset.name,
                     "preset_kind": preset.kind,
@@ -166,6 +168,40 @@ class KnapsackModel:
                     "metadata": result.metadata,
                 })
 
+        summary, summary_by_algorithm, best_run = self._summarize_runs(runs, variants, expected)
+        for variant, variant_summary in summary_by_algorithm.items():
+            variant_summary["preset_kind"] = next(
+                run["preset_kind"] for run in runs if run["variant"] == variant
+            )
+            variant_summary["preset"] = snapshots[variant]
+        experiment = {
+            "experiment_id": f"EXP-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}",
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "family": "WOA",
+            "dataset": name,
+            "dataset_path": str(file_path),
+            "n": instance.n,
+            "capacity": instance.C,
+            "reference_optimum": expected,
+            "run_count": run_count,
+            "base_seed": seed,
+            "seed_rule": "run k (1-based) uses base_seed + k - 1",
+            "population_size": population_size,
+            "max_iterations": max_iterations,
+            "presets": [snapshots[variant] for variant in variants],
+        }
+        return {
+            "summary": summary,
+            "summary_by_algorithm": summary_by_algorithm,
+            "runs": runs,
+            "best_run": best_run,
+            "dataset": name,
+            "experiment": experiment,
+        }
+
+    @staticmethod
+    def _summarize_runs(runs, variants, expected):
+        """Thống kê chung cho mọi họ thuật toán: tổng hợp và theo từng biến thể."""
         values = [run["best_value"] for run in runs]
         times = [run["time"] for run in runs]
         feasible_count = sum(run["feasible"] for run in runs)
@@ -185,9 +221,7 @@ class KnapsackModel:
         best_run = max(runs, key=lambda run: run["best_value"])
         summary_by_algorithm = {}
         for variant in variants:
-            algorithm_runs = [
-                run for run in runs if run["variant"] == variant
-            ]
+            algorithm_runs = [run for run in runs if run["variant"] == variant]
             if not algorithm_runs:
                 continue
             variant_values = [run["best_value"] for run in algorithm_runs]
@@ -198,8 +232,7 @@ class KnapsackModel:
                 if expected not in (None, 0)
             ]
             variant_passed = [
-                run["passed"] for run in algorithm_runs
-                if run["passed"] is not None
+                run["passed"] for run in algorithm_runs if run["passed"] is not None
             ]
             summary_by_algorithm[variant] = {
                 "best_value": max(variant_values),
@@ -217,23 +250,86 @@ class KnapsackModel:
                     f"{100 * sum(run['feasible'] for run in algorithm_runs) / len(algorithm_runs):.1f}%"
                 ),
                 "runs": len(algorithm_runs),
-                "preset_kind": algorithm_runs[0]["preset_kind"],
-                "preset": snapshots[variant],
             }
+        return summary, summary_by_algorithm, best_run
+
+    def run_backtracking_experiment(self, file_path, variants, timeout=30.0):
+        """Chạy các biến thể Backtracking đã chọn, trả cùng cấu trúc với WOA.
+
+        Backtracking là thuật toán tất định nên mỗi biến thể chạy một lần.
+        Một lần chạy bị dừng do timeout vẫn trả nghiệm tốt nhất tìm được,
+        nhưng không được coi là đã chứng minh tối ưu.
+        """
+        names = list(dict.fromkeys(variants or []))
+        available = build_backtracking_variants()
+        unsupported = sorted(set(names) - set(available))
+        if unsupported:
+            raise ValueError(f"Unsupported Backtracking variant(s): {', '.join(unsupported)}")
+        if not names:
+            raise ValueError("Select at least one Backtracking variant.")
+
+        name, instance, expected = self.load_instance(file_path)
+        runs = []
+        for variant in names:
+            result = available[variant].solve(instance, timeout=timeout)
+            metadata = dict(result.metadata)
+            solution = result.solution
+            feasible = instance.is_feasible(solution)
+            timed_out = bool(metadata.get("timed_out", False))
+            if expected is not None:
+                passed = feasible and result.best_value == expected
+            else:
+                # Chạy hết cây tìm kiếm nghĩa là đã chứng minh tối ưu.
+                passed = None if timed_out else feasible
+            runs.append({
+                "run": 1,
+                "variant": variant,
+                "family": "Backtracking",
+                "algorithm": result.algorithm_name,
+                "best_value": result.best_value,
+                "weight": result.total_weight,
+                "capacity": instance.C,
+                "time": result.exec_time,
+                "seed": "--",
+                "timed_out": timed_out,
+                "exact": not timed_out,
+                "status": (
+                    "TIMEOUT" if timed_out
+                    else "PASS" if passed is True
+                    else "FAIL" if passed is False
+                    else "COMPLETED"
+                ),
+                "name": name,
+                "n": instance.n,
+                "expected": expected,
+                "feasible": feasible,
+                "passed": passed,
+                "selected_items": result.selected_items,
+                "solution": solution,
+                "convergence_history": result.convergence_history,
+                "nodes_visited": metadata.get("nodes_visited"),
+                "nodes_to_best": metadata.get("nodes_to_best"),
+                "time_to_best": metadata.get("time_to_best"),
+                "metadata": metadata,
+            })
+
+        summary, summary_by_algorithm, best_run = self._summarize_runs(runs, names, expected)
+        for variant, variant_summary in summary_by_algorithm.items():
+            run = next(r for r in runs if r["variant"] == variant)
+            variant_summary["preset_kind"] = "backtracking"
+            variant_summary["timed_out"] = run["timed_out"]
         experiment = {
             "experiment_id": f"EXP-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}",
             "created_at": datetime.now().isoformat(timespec="seconds"),
+            "family": "Backtracking",
             "dataset": name,
             "dataset_path": str(file_path),
             "n": instance.n,
             "capacity": instance.C,
             "reference_optimum": expected,
-            "run_count": run_count,
-            "base_seed": seed,
-            "seed_rule": "run k (1-based) uses base_seed + k - 1",
-            "population_size": population_size,
-            "max_iterations": max_iterations,
-            "presets": [snapshots[variant] for variant in variants],
+            "run_count": 1,
+            "timeout": timeout,
+            "presets": [{"preset_name": variant, "preset_kind": "backtracking"} for variant in names],
         }
         return {
             "summary": summary,
