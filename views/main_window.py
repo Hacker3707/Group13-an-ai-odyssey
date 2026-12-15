@@ -4,8 +4,9 @@ Keeps the legacy MainController API while exposing new configuration getters.
 The View does not execute algorithms; Controllers/Workers remain responsible.
 """
 from pathlib import Path
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, Qt, Signal
 from PySide6.QtWidgets import (
+    QAbstractScrollArea, QAbstractSpinBox,
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFormLayout,
     QLabel, QPushButton, QComboBox, QFrame, QTextEdit, QTableWidget,
     QTableWidgetItem, QHeaderView, QMessageBox, QStackedWidget, QTabWidget,
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from models.preset_manager import BUILTIN_DEFINITIONS, MECHANISMS
 from views.preset_panel import PresetPanel
+from views.graph_panel import BACKTRACKING_VARIANTS, GraphPanel
 
 
 LIGHT_STYLE = """
@@ -47,12 +49,32 @@ QTableWidget { gridline-color:#EDF1EE; alternate-background-color:#F7FAF8; }
 """
 
 
+class _WheelGuard(QObject):
+    """Bỏ qua con lăn chuột trên ô chọn và ô số khi chưa được bấm vào.
+
+    Nếu không, lăn chuột để cuộn trang mà con trỏ đi qua các ô này sẽ âm
+    thầm đổi dataset, seed, số lần chạy hay tham số preset.
+    """
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Wheel and not obj.hasFocus():
+            # Chuyển cú lăn cho vùng cuộn bao ngoài để trang vẫn cuộn bình thường.
+            parent = obj.parentWidget()
+            while parent is not None and not isinstance(parent, QAbstractScrollArea):
+                parent = parent.parentWidget()
+            if parent is not None:
+                QCoreApplication.sendEvent(parent.viewport(), event)
+            return True
+        return super().eventFilter(obj, event)
+
+
 class MainWindow(QMainWindow):
     """Main View for Knapsack Lab; compatible with the existing controller."""
     run_backtracking_requested = Signal()
     run_woa_requested = Signal()
     run_full_benchmark_requested = Signal()
     preset_save_requested = Signal(dict)
+    graph_backtracking_requested = Signal(str, list, float)
     preset_delete_requested = Signal(str)
 
     NAV_ITEMS = [
@@ -60,7 +82,7 @@ class MainWindow(QMainWindow):
         ("Datasets", "datasets"), ("Experiments", "experiments"),
         ("History", "history"), ("Reports", "reports"),
     ]
-    BACKTRACKING_VARIANTS = ["Original Backtracking", "Branch and Bound"]
+    BACKTRACKING_VARIANTS = list(BACKTRACKING_VARIANTS)
     # Nhãn của các Built-in Preset (định nghĩa trong models/preset_manager.py).
     WOA_VARIANTS = [label for _, label, _ in BUILTIN_DEFINITIONS]
     HYBRID_VARIANTS = ["Hybrid Backtracking + BWOA"]
@@ -80,6 +102,7 @@ class MainWindow(QMainWindow):
         self.woa_kpi_labels = self.kpi_labels
         self._build_ui()
         self._connect_signals()
+        self._install_wheel_guard()
 
     # ---------- common UI helpers ----------
     def _page(self, title, subtitle):
@@ -445,13 +468,12 @@ class MainWindow(QMainWindow):
         return content
 
     def _build_graphs_tab(self):
-        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(20, 20, 20, 20); layout.setSpacing(14)
+        tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(4, 14, 4, 4)
         title = QLabel("Experiment graphs"); title.setObjectName("sectionTitle"); layout.addWidget(title)
-        self.graph_filter_combo = QComboBox(); self.graph_filter_combo.addItems(["All selected algorithms", "Current algorithm"]); layout.addWidget(self.graph_filter_combo)
-        self.graph_placeholder = QLabel("Planned visualizations\n\nConvergence Curve · Box Plot · Execution Time vs Best Value · Performance Comparison")
-        self.graph_placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter); self.graph_placeholder.setWordWrap(True)
-        self.graph_placeholder.setStyleSheet("background:#F5F9F6;border:1px dashed #B9CDBF;border-radius:10px;color:#7B8D81;padding:35px")
-        layout.addWidget(self.graph_placeholder, 1); return tab
+        # Biểu đồ được vẽ lại sau mỗi lần chạy; xem views/graph_panel.py.
+        self.graph_panel = GraphPanel()
+        self.graph_panel.backtracking_requested.connect(self.graph_backtracking_requested.emit)
+        layout.addWidget(self.graph_panel, 1); return tab
 
     def _build_comparison_tab(self):
         tab = QWidget(); layout = QVBoxLayout(tab); layout.setContentsMargins(16, 16, 16, 16)
@@ -501,6 +523,12 @@ class MainWindow(QMainWindow):
         form.addRow("Report scope", self.report_scope_combo); form.addRow("Export format", self.report_format_combo); layout.addWidget(frame)
         self.generate_report_button = QPushButton("Generate Report"); self.generate_report_button.setObjectName("primaryButton"); layout.addWidget(self.generate_report_button); layout.addStretch()
         return page
+
+    def _install_wheel_guard(self):
+        self._wheel_guard = _WheelGuard(self)
+        for widget in self.findChildren(QComboBox) + self.findChildren(QAbstractSpinBox):
+            widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            widget.installEventFilter(self._wheel_guard)
 
     # ---------- signals / selection ----------
     def _connect_signals(self):
@@ -894,6 +922,7 @@ class MainWindow(QMainWindow):
         best_run = data.get("best_run", {})
         if best_run:
             self.details.setPlainText(self._run_details_text(best_run))
+        self.graph_panel.set_experiment(data)
         self.overview_kpis["runs"].setText(str(self._run_counter))
         self.overview_kpis["experiments"].setText(str(self._experiment_counter))
         if best_run:
