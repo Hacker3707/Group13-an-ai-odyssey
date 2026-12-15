@@ -16,6 +16,23 @@ button runs Original Backtracking and Binary WOA across the standard datasets
 up to 200 items; it asks for confirmation and reports progress and per-dataset
 results. IBWOA variants 1–10 are available in the variant list.
 
+### Graphs
+
+After every experiment the **Graphs** tab redraws four charts for the
+selected variants: convergence curve (line), time vs quality (scatter, one
+point per run), quality distribution (box plot) and mean runtime (bar).
+Quality is the gap to the optimum when it is known (from the dataset or from
+a Backtracking variant that finished its search), otherwise the best value.
+Tick series on the left to show or hide them (up to 8 WOA variants; colours
+stay fixed per variant), use **Log scale** for small gaps, and **Save PNG**
+to export the current chart.
+
+Turn on **Compare with Backtracking**, tick the Backtracking variants and
+press the run button to solve the same dataset with them; their results are
+drawn next to the WOA variants and cached per dataset. Selecting the
+**Backtracking** family on the Algorithms page now runs every ticked
+Backtracking variant (30 s timeout each) instead of only the original one.
+
 ### Presets and Mechanism Profile (WOA)
 
 With the **WOA** family selected, the variant area has two panels:
