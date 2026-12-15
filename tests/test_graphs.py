@@ -178,3 +178,35 @@ class TestBacktrackingFromAlgorithmsPage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestWheelGuard(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def _wheel(self, widget):
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        event = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, -120),
+                            Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                            Qt.ScrollPhase.NoScrollPhase, False)
+        self.app.sendEvent(widget, event)
+        self.app.processEvents()
+
+    def test_scrolling_over_inputs_scrolls_the_page_instead(self):
+        from views.main_window import MainWindow
+        window = MainWindow(); window.resize(1200, 700); window.show(); window.navigate("algorithms")
+        self.app.processEvents()
+        bar = window.algorithms_page.verticalScrollBar()
+        seed, runs, before = window.seed_spin.value(), window.runs_spin.value(), bar.value()
+        self._wheel(window.seed_spin)
+        self._wheel(window.runs_spin)
+        self.assertEqual((window.seed_spin.value(), window.runs_spin.value()), (seed, runs))
+        self.assertGreater(bar.value(), before)
+
+    def test_ampersand_is_shown_literally(self):
+        from views.graph_panel import GraphPanel
+        panel = GraphPanel()
+        self.assertEqual(panel.bt_checks["Branch and Bound"].text(), "Branch && Bound")

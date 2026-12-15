@@ -171,7 +171,8 @@ class GraphPanel(QWidget):
         self.bt_box = QWidget(); bb = QVBoxLayout(self.bt_box); bb.setContentsMargins(0, 2, 0, 0); bb.setSpacing(4)
         self.bt_checks = {}
         for variant in BACKTRACKING_VARIANTS:
-            check = QCheckBox(BT_SHORT[variant]); check.setToolTip(variant)
+            # "&&" để Qt hiện đúng dấu & (một dấu & sẽ thành phím tắt gạch chân).
+            check = QCheckBox(BT_SHORT[variant].replace("&", "&&")); check.setToolTip(variant)
             check.setChecked(variant in ("Original Backtracking", "Branch and Bound"))
             bb.addWidget(check); self.bt_checks[variant] = check
         timeout_row = QHBoxLayout()
@@ -509,7 +510,7 @@ class GraphPanel(QWidget):
             self._hover_points.append((max_len - 1, y, f"{label}: {y:.4g} in {run['time']:.3f}s"))
         ax.set_xlabel("WOA iteration" if woa else "Iteration (Backtracking shown as reference lines)")
         ax.set_ylabel(self._quality_label())
-        ax.set_title("Mean best-so-far quality per iteration (band: 25th to 75th percentile)", fontsize=10, loc="left")
+        ax.set_title("Mean quality per iteration (band: middle 50% of runs)", fontsize=10, loc="left")
         if self._metric() == "gap":
             ax.set_ylim(bottom=0)
         self._apply_log(ax, "y")
@@ -543,8 +544,8 @@ class GraphPanel(QWidget):
         self._apply_log(ax, "y")
         ax.set_xlabel("Runtime (s)" + (", log scale" if ax.get_xscale() == "log" else ""))
         ax.set_ylabel(self._quality_label())
-        ax.set_title("Each point is one run: lower-left is fast and accurate" if self._metric() == "gap"
-                     else "Each point is one run: upper-left is fast and accurate", fontsize=10, loc="left")
+        ax.set_title("One point per run (best: lower-left)" if self._metric() == "gap"
+                     else "One point per run (best: upper-left)", fontsize=10, loc="left")
         self._legend(ax, len(woa) + len(bt))
 
     def _draw_box(self, ax, woa, bt):
@@ -577,8 +578,7 @@ class GraphPanel(QWidget):
         ax.invert_yaxis()
         self._apply_log(ax, "x")
         ax.set_xlabel(self._quality_label())
-        ax.set_title("Spread of final quality across runs (Backtracking: single deterministic run)",
-                     fontsize=10, loc="left")
+        ax.set_title("Final quality across runs", fontsize=10, loc="left")
         ax.grid(True, axis="x", color=GRID); ax.grid(False, axis="y")
 
     def _draw_runtime(self, ax, woa, bt):
@@ -606,7 +606,7 @@ class GraphPanel(QWidget):
                         va="center", fontsize=8, color=INK)
             self._hover_points.append((value, pos, f"{labels[pos]}: {value:.4f}s"))
         ax.set_xlabel("Mean runtime (s)" + (", log scale" if ax.get_xscale() == "log" else ""))
-        ax.set_title("Mean runtime per variant (hatched: Backtracking, single run)", fontsize=10, loc="left")
+        ax.set_title("Mean runtime (hatched: Backtracking)", fontsize=10, loc="left")
         ax.grid(True, axis="x", color=GRID); ax.grid(False, axis="y")
 
     # ------------------------------------------------------------------
