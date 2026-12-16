@@ -6,6 +6,7 @@ from pathlib import Path
 
 from algorithms.backtracking import OriginalBacktrackingSolver
 from algorithms.backtracking_branch_and_bound import build_backtracking_variants
+from algorithms.ibwoa_btrack__combined import build_all_hybrid_variants
 from knapsack.problem__0_1 import KnapsackInstance
 from models.preset_manager import (
     BUILTIN_PRESETS,
@@ -330,6 +331,120 @@ class KnapsackModel:
             "run_count": 1,
             "timeout": timeout,
             "presets": [{"preset_name": variant, "preset_kind": "backtracking"} for variant in names],
+        }
+        return {
+            "summary": summary,
+            "summary_by_algorithm": summary_by_algorithm,
+            "runs": runs,
+            "best_run": best_run,
+            "dataset": name,
+            "experiment": experiment,
+        }
+
+    def run_hybrid_experiment(
+        self,
+        file_path,
+        variants,
+        run_count=1,
+        seed=42,
+        population_size=30,
+        max_iterations=100,
+        timeout=30.0,
+    ):
+        """Run selected hybrid variants and return UI-ready statistics and records."""
+        selected = list(dict.fromkeys(variants or []))
+        available = build_all_hybrid_variants(
+            population_size=population_size,
+            max_iterations=max_iterations,
+            seed=seed,
+        )
+        unsupported = sorted(set(selected) - set(available))
+        if unsupported:
+            raise ValueError(f"Unsupported Hybrid variant(s): {', '.join(unsupported)}")
+        if not selected:
+            raise ValueError("Select at least one Hybrid variant.")
+        if run_count < 1:
+            raise ValueError("run_count must be at least 1.")
+        if not 2 <= int(population_size) <= 1000:
+            raise ValueError("population_size must be in [2, 1000].")
+        if not 1 <= int(max_iterations) <= 10000:
+            raise ValueError("max_iterations must be in [1, 10000].")
+        if timeout is not None and timeout < 0:
+            raise ValueError("timeout must be non-negative or None.")
+
+        name, instance, expected = self.load_instance(file_path)
+        runs = []
+        for variant in selected:
+            for run_index in range(run_count):
+                run_seed = seed + run_index
+                solver = build_all_hybrid_variants(
+                    population_size=population_size,
+                    max_iterations=max_iterations,
+                    seed=run_seed,
+                )[variant]
+                result = solver.solve(instance, timeout=timeout)
+                metadata = dict(result.metadata or {})
+                feasible = instance.is_feasible(result.solution)
+                timed_out = bool(metadata.get("timed_out", False))
+                optimality_proven = bool(metadata.get("optimality_proven", False))
+                passed = (
+                    feasible and result.best_value == expected
+                    if expected is not None
+                    else True if optimality_proven and feasible else None
+                )
+                runs.append({
+                    "run": run_index + 1,
+                    "variant": variant,
+                    "family": "Hybrid Backtracking + WOA",
+                    "algorithm": result.algorithm_name,
+                    "best_value": result.best_value,
+                    "weight": result.total_weight,
+                    "capacity": instance.C,
+                    "time": result.exec_time,
+                    "seed": run_seed,
+                    "status": (
+                        "TIMEOUT" if timed_out
+                        else "PASS" if passed is True
+                        else "FAIL" if passed is False
+                        else "COMPLETED"
+                    ),
+                    "name": name,
+                    "n": instance.n,
+                    "expected": expected,
+                    "feasible": feasible,
+                    "passed": passed,
+                    "exact": optimality_proven,
+                    "timed_out": timed_out,
+                    "selected_items": result.selected_items,
+                    "solution": result.solution,
+                    "convergence_history": result.convergence_history,
+                    "population_size": population_size,
+                    "max_iterations": max_iterations,
+                    "metadata": metadata,
+                })
+
+        summary, summary_by_algorithm, best_run = self._summarize_runs(
+            runs, selected, expected
+        )
+        experiment = {
+            "experiment_id": f"EXP-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}",
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "family": "Hybrid Backtracking + WOA",
+            "dataset": name,
+            "dataset_path": str(file_path),
+            "n": instance.n,
+            "capacity": instance.C,
+            "reference_optimum": expected,
+            "run_count": run_count,
+            "base_seed": seed,
+            "seed_rule": "run k (1-based) uses base_seed + k - 1",
+            "population_size": population_size,
+            "max_iterations": max_iterations,
+            "timeout": timeout,
+            "presets": [
+                {"preset_name": variant, "preset_kind": "hybrid"}
+                for variant in selected
+            ],
         }
         return {
             "summary": summary,

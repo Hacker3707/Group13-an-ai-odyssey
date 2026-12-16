@@ -3,6 +3,7 @@ import copy
 from models.knapsack_model import KnapsackModel
 from models.backtracking_worker import BacktrackingWorker
 from models.full_benchmark_worker import FullBenchmarkWorker
+from models.hybrid_experiment_worker import HybridExperimentWorker
 from models.woa_experiment_worker import WOAExperimentWorker
 from models.backtracking_experiment_worker import BacktrackingExperimentWorker
 from models.preset_manager import BUILTIN_DEFINITIONS, PresetError, PresetStore
@@ -26,6 +27,7 @@ class MainController:
             self.run_backtracking
         )
         self.view.run_woa_requested.connect(self.run_woa)
+        self.view.run_hybrid_requested.connect(self.run_hybrid)
         self.view.run_full_benchmark_requested.connect(self.run_full_benchmark)
         self.view.preset_save_requested.connect(self.save_preset)
         self.view.preset_delete_requested.connect(self.delete_preset)
@@ -130,6 +132,31 @@ class MainController:
             self.model,
             file_path,
             presets,
+            self.view.selected_run_count(),
+            self.view.selected_seed(),
+            self.view,
+            population_size=self.view.selected_population_size(),
+            max_iterations=self.view.selected_max_iterations(),
+        )
+        self.worker.finished_signal.connect(self.view.show_experiment_results)
+        self.worker.error_signal.connect(self.view.show_error)
+        self.worker.start()
+
+    def run_hybrid(self):
+        file_path = self.view.selected_dataset_path()
+        if not file_path:
+            self.view.show_warning("Please select a dataset.")
+            return
+        variants = self.view.selected_algorithm_variants()
+        if not variants:
+            self.view.show_warning("Please select at least one Hybrid variant.")
+            return
+
+        self.view.set_running(True)
+        self.worker = HybridExperimentWorker(
+            self.model,
+            file_path,
+            variants,
             self.view.selected_run_count(),
             self.view.selected_seed(),
             self.view,

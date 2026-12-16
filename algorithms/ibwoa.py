@@ -30,7 +30,7 @@ Ba cơ chế bổ sung (đề xuất thêm sau thực nghiệm #26, thử trên 
                          tổng giá trị tăng mà vẫn vừa túi, lặp tới khi không còn bước tốt hơn.
     7. vector_coefficients: A và C là vector (mỗi chiều một giá trị ngẫu nhiên) thay vì số,
                          mỗi chiều tự chọn vây mồi hay khám phá theo |A_j| < 1
-                         (ý tưởng của algorithms/ibwoa_vectorAC.py).
+                         (cơ chế vector-coefficient được tích hợp trong IBWOA).
     8. best_elitism     : bảo toàn nghiệm tốt nhất toàn cục trong quần thể; sau mỗi vòng,
                          nếu quần thể không còn cá thể đạt best_value thì thay cá thể
                          có fitness thấp nhất bằng nghiệm tốt nhất đã tìm được.

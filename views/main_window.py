@@ -72,6 +72,7 @@ class MainWindow(QMainWindow):
     """Main View for Knapsack Lab; compatible with the existing controller."""
     run_backtracking_requested = Signal()
     run_woa_requested = Signal()
+    run_hybrid_requested = Signal()
     run_full_benchmark_requested = Signal()
     preset_save_requested = Signal(dict)
     graph_backtracking_requested = Signal(str, list, float)
@@ -85,7 +86,12 @@ class MainWindow(QMainWindow):
     BACKTRACKING_VARIANTS = list(BACKTRACKING_VARIANTS)
     # Nhãn của các Built-in Preset (định nghĩa trong models/preset_manager.py).
     WOA_VARIANTS = [label for _, label, _ in BUILTIN_DEFINITIONS]
-    HYBRID_VARIANTS = ["Hybrid Backtracking + BWOA"]
+    HYBRID_VARIANTS = [
+        "Hybrid-1 Sequential",
+        "Hybrid-2 Adaptive",
+        "Hybrid-3 Sequential IBWOA-5",
+        "Hybrid-4 Adaptive IBWOA-5",
+    ]
 
     def __init__(self):
         super().__init__()
@@ -540,14 +546,23 @@ class MainWindow(QMainWindow):
     def _on_family_changed(self, family):
         self._active_family = family; self.variant_list.clear()
         is_woa = family == "WOA"
+        is_hybrid = family == "Hybrid Backtracking + WOA"
         self.variant_stack.setCurrentWidget(self.preset_panel if is_woa else self.variant_list)
         self.variant_stack.setMaximumHeight(16777215 if is_woa else 142)
         if not is_woa:
-            for name in self.BACKTRACKING_VARIANTS:
+            variants = self.HYBRID_VARIANTS if is_hybrid else self.BACKTRACKING_VARIANTS
+            for name in variants:
                 item = QListWidgetItem(name); item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable); item.setCheckState(Qt.CheckState.Unchecked); self.variant_list.addItem(item)
         self.select_all_variants.setVisible(not is_woa)
         self.select_all_variants.blockSignals(True); self.select_all_variants.setChecked(False); self.select_all_variants.blockSignals(False)
-        self.run_button.setText("Run WOA Experiment" if is_woa else "Run Backtracking Experiment")
+        self.run_button.setText(self._run_button_label())
+
+    def _run_button_label(self):
+        if self._active_family == "WOA":
+            return "Run WOA Experiment"
+        if self._active_family == "Hybrid Backtracking + WOA":
+            return "Run Hybrid Experiment"
+        return "Run Backtracking Experiment"
 
     def _select_all_variants(self, checked):
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
@@ -574,8 +589,12 @@ class MainWindow(QMainWindow):
         if not self.selected_algorithm_variants():
             self.show_warning("Please select at least one algorithm variant."); return
         # Keep dispatch in the controller; the View only emits the selected request.
-        if self._active_family == "WOA": self.run_woa_requested.emit()
-        else: self.run_backtracking_requested.emit()
+        if self._active_family == "WOA":
+            self.run_woa_requested.emit()
+        elif self._active_family == "Hybrid Backtracking + WOA":
+            self.run_hybrid_requested.emit()
+        else:
+            self.run_backtracking_requested.emit()
 
     def selected_algorithm_family(self): return self._active_family
 
@@ -606,8 +625,13 @@ class MainWindow(QMainWindow):
 
     def set_running(self, running):
         self._running = bool(running); self.run_button.setEnabled(not running); self.full_benchmark_button.setEnabled(not running)
-        if running: self.status_label.setText("Experiment is running...")
-        else: self.run_button.setText("Run WOA Experiment" if self._active_family == "WOA" else "Run Backtracking Experiment")
+        if running:
+            self.status_label.setText("Experiment is running... Please wait...")
+            self.run_button.setText("Running...")
+            self.run_button.setEnabled(False)
+        else:
+            self.run_button.setText(self._run_button_label())
+            self.run_button.setEnabled(True)
 
     def confirm_full_benchmark(self, dataset_count, run_count):
         message = (

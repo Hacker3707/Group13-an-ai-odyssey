@@ -4,7 +4,6 @@ import numpy as np
 
 from knapsack.problem__0_1 import KnapsackInstance
 from algorithms.bwoa import BinaryWOASolver
-from algorithms.ibwoa_vectorAC import BinaryCoeffVectorWOASolver
 
 
 class TestBinaryWOAVariants(unittest.TestCase):
@@ -18,10 +17,7 @@ class TestBinaryWOAVariants(unittest.TestCase):
             C=8,
         )
 
-        self.solvers = [
-            BinaryWOASolver,
-            BinaryCoeffVectorWOASolver,
-        ]
+        self.solvers = [BinaryWOASolver]
 
         self.population_size = 10
         self.max_iterations = 20

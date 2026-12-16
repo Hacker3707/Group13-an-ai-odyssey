@@ -16,6 +16,13 @@ button runs Original Backtracking and Binary WOA across the standard datasets
 up to 200 items; it asks for confirmation and reports progress and per-dataset
 results. IBWOA variants 1–10 are available in the variant list.
 
+On the **Algorithms** page, choosing **Hybrid Backtracking + WOA** shows four
+hybrid variants: Sequential or Adaptive mode, each using IBWOA-9 or IBWOA-5.
+Select one or more variants and run them with the shared population size,
+iteration count, run count and seed. Each hybrid run has a 30-second time
+limit; results, convergence graphs and experiment records are displayed in the
+same tabs as the other algorithm families.
+
 ### Graphs
 
 After every experiment the **Graphs** tab redraws four charts for the
