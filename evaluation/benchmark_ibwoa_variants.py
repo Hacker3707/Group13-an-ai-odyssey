@@ -13,8 +13,7 @@ Các chỉ số ghi lại cho từng biến thể:
 
 Nhóm biến thể bổ sung (--set extra) xây trên IBWOA-5 và so với IBWOA-5:
     IBWOA-6 Restart, IBWOA-7 Local Search, IBWOA-8 Vector Coefficients,
-    IBWOA-9 Restart + Local Search, kèm Binary Coefficient Vector WOA của Hà
-    (algorithms/ibwoa_vectorAC.py) để đánh giá luôn bản này.
+    IBWOA-9 Restart + Local Search.
 
 Cách chạy:
     python -m evaluation.benchmark_ibwoa_variants                 # mặc định 20 lần chạy
@@ -46,7 +45,6 @@ import pandas as pd
 from algorithms.backtracking_branch_and_bound import BranchAndBoundBacktrackingSolver
 from algorithms.bwoa import BinaryWOASolver
 from algorithms.ibwoa import ImprovedBinaryWOASolver
-from algorithms.ibwoa_vectorAC import BinaryCoeffVectorWOASolver
 from evaluation.benchmark import AlgorithmSpec, list_datasets, run_benchmark, summarize
 
 RESULT_DIR = PROJECT_ROOT / "evaluation" / "results" / "ibwoa"
@@ -62,10 +60,8 @@ VARIANT_ORDER = [
     "IBWOA-5 Repair + Nonlinear",
 ]
 EXTRA_BASELINE = "IBWOA-5 Repair + Nonlinear"
-VECTOR_HA = "Coeff Vector WOA (Hà)"
 EXTRA_ORDER = [
     BASELINE,
-    VECTOR_HA,
     EXTRA_BASELINE,
     "IBWOA-6 Restart",
     "IBWOA-7 Local Search",
@@ -94,7 +90,6 @@ def build_specs(pop: int, iters: int, variant_set: str = "issue26") -> List[Algo
             AlgorithmSpec(REFERENCE_NAME, lambda s: BranchAndBoundBacktrackingSolver(),
                           deterministic=True, exact=True),
             AlgorithmSpec(BASELINE, lambda s: BinaryWOASolver(pop, iters, seed=s)),
-            AlgorithmSpec(VECTOR_HA, lambda s: BinaryCoeffVectorWOASolver(pop, iters, seed=s)),
         ]
         for name, kw in flags.items():
             specs.append(AlgorithmSpec(

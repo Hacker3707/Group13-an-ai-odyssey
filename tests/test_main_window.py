@@ -16,6 +16,35 @@ class TestMainWindowResults(unittest.TestCase):
     def setUp(self):
         self.window = MainWindow()
 
+    def test_hybrid_family_shows_selectable_hybrid_variants(self):
+        from algorithms.ibwoa_btrack__combined import build_all_hybrid_variants
+
+        self.window.algorithm_family_combo.setCurrentText(
+            "Hybrid Backtracking + WOA"
+        )
+
+        self.assertEqual(
+            self.window.HYBRID_VARIANTS,
+            list(build_all_hybrid_variants()),
+        )
+        self.assertEqual(self.window.variant_stack.currentWidget(), self.window.variant_list)
+        self.assertEqual(
+            [self.window.variant_list.item(i).text()
+             for i in range(self.window.variant_list.count())],
+            self.window.HYBRID_VARIANTS,
+        )
+        self.assertEqual(self.window.run_button.text(), "Run Hybrid Experiment")
+        self.window.select_all_variants.setChecked(True)
+        self.assertEqual(
+            self.window.selected_algorithm_variants(),
+            self.window.HYBRID_VARIANTS,
+        )
+        self.window.dataset_combo.addItem("test dataset", "test.json")
+        requested = []
+        self.window.run_hybrid_requested.connect(lambda: requested.append(True))
+        self.window.run_button.click()
+        self.assertEqual(requested, [True])
+
     def test_batch_results_are_separated_by_variant_and_configuration(self):
         self.window.show_experiment_results({
             "dataset": "small_n10_uncorrelated",

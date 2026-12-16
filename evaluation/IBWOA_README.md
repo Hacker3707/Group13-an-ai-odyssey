@@ -98,7 +98,7 @@ So với Binary WOA gốc trên cùng bộ dữ liệu và cùng seed (420 cặp
 
 ## Biến thể bổ sung (đề xuất thêm sau #26)
 
-Ba cơ chế mới được thử trên nền IBWOA-5. Bản Coeff Vector WOA của Hà (`algorithms/ibwoa_vectorAC.py`) cũng được đánh giá luôn trong lần chạy này.
+Ba cơ chế mới được thử trên nền IBWOA-5. Bản Binary Vector WOA đã bị gỡ khỏi preset và benchmark vì solver tương ứng không còn trong source.
 
 | Tham số mới | Cơ chế | Cơ sở |
 | --- | --- | --- |

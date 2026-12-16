@@ -64,7 +64,11 @@ class TestBuiltinProfiles(unittest.TestCase):
 
     def test_global_best_archive_is_not_best_elitism(self):
         self.assertEqual(builtin("BWOA").mechanisms, ALL_OFF)
-        self.assertEqual(builtin("Vector WOA").mechanisms, {**ALL_OFF, "vector_coefficients": True})
+        self.assertEqual(
+            builtin("IBWOA-8").mechanisms,
+            {**builtin("IBWOA-5").mechanisms, "vector_coefficients": True},
+        )
+        self.assertNotIn("Binary Vector WOA", {preset.name for preset in BUILTIN_PRESETS})
         users = [p.code for p in BUILTIN_PRESETS if p.mechanisms["best_elitism"]]
         self.assertEqual(users, ["IBWOA-10"])
 

@@ -123,5 +123,55 @@ class TestWOAExperimentModel(unittest.TestCase):
         self.assertTrue(all("_n500_" not in path.name for path in datasets))
 
 
+class TestHybridExperimentModel(unittest.TestCase):
+    def setUp(self):
+        self.model = KnapsackModel()
+        self.dataset = DATASETS / "small_n10_uncorrelated.json"
+
+    def test_runs_selected_hybrid_variants_and_summarizes_results(self):
+        from algorithms.ibwoa_btrack__combined import build_all_hybrid_variants
+
+        variants = list(build_all_hybrid_variants(
+            population_size=4,
+            max_iterations=2,
+            seed=17,
+        ))
+        result = self.model.run_hybrid_experiment(
+            self.dataset,
+            variants,
+            run_count=2,
+            seed=17,
+            population_size=4,
+            max_iterations=2,
+            timeout=5.0,
+        )
+
+        self.assertEqual(len(result["runs"]), len(variants) * 2)
+        self.assertEqual(
+            [run["variant"] for run in result["runs"]],
+            [variant for variant in variants for _ in range(2)],
+        )
+        self.assertEqual(
+            [run["seed"] for run in result["runs"][:2]],
+            [17, 18],
+        )
+        self.assertTrue(all(run["feasible"] for run in result["runs"]))
+        self.assertTrue(all(
+            run["family"] == "Hybrid Backtracking + WOA"
+            for run in result["runs"]
+        ))
+        self.assertEqual(
+            result["experiment"]["family"],
+            "Hybrid Backtracking + WOA",
+        )
+        self.assertEqual(set(result["summary_by_algorithm"]), set(variants))
+
+    def test_rejects_unknown_or_empty_hybrid_variant_selection(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported Hybrid variant"):
+            self.model.run_hybrid_experiment(self.dataset, ["Not a hybrid"])
+        with self.assertRaisesRegex(ValueError, "at least one"):
+            self.model.run_hybrid_experiment(self.dataset, [])
+
+
 if __name__ == "__main__":
     unittest.main()

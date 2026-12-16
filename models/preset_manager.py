@@ -3,7 +3,7 @@
 Một Preset là một tập cơ chế cải tiến cùng các tham số của solver.
 
 * Built-in Preset: định nghĩa sẵn trong source code (Original Binary WOA,
-  Binary Vector WOA, IBWOA-1 đến IBWOA-10). Profile ON/OFF được đọc trực tiếp
+  IBWOA-1 đến IBWOA-10). Profile ON/OFF được đọc trực tiếp
   từ thuộc tính của solver thật do ``build_builtin_solver`` tạo ra, nên giao
   diện không thể lệch với cấu hình thực tế.
 * Custom Preset: do người dùng tạo, lưu trong ``data/custom_presets.json`` và
@@ -27,8 +27,6 @@ from algorithms.ibwoa import (
     build_extra_variants,
     build_ibwoa_variants,
 )
-from algorithms.ibwoa_vectorAC import BinaryCoeffVectorWOASolver
-
 BUILTIN = "builtin"
 CUSTOM = "custom"
 SCHEMA_VERSION = 1
@@ -77,7 +75,6 @@ DEFAULT_PARAMETERS = {
 # (solver_key, nhãn hiển thị, mã ngắn dùng cho badge)
 BUILTIN_DEFINITIONS = (
     ("Original Binary WOA", "Original Binary WOA", "BWOA"),
-    ("Binary Vector WOA", "Binary Vector WOA", "Vector WOA"),
     ("IBWOA-1 V-shaped", "IBWOA-1 · V-shaped", "IBWOA-1"),
     ("IBWOA-2 Two-stage Repair", "IBWOA-2 · Two-stage Repair", "IBWOA-2"),
     ("IBWOA-3A Nonlinear Convergence", "IBWOA-3A · Nonlinear Convergence", "IBWOA-3A"),
@@ -113,8 +110,6 @@ def build_builtin_solver(solver_key, population_size=30, max_iterations=100, see
     """Tạo solver của một Built-in Preset đúng như logic chạy cũ."""
     if solver_key == "Original Binary WOA":
         return BinaryWOASolver(population_size, max_iterations, seed=seed)
-    if solver_key == "Binary Vector WOA":
-        return BinaryCoeffVectorWOASolver(population_size, max_iterations, seed=seed)
     variants = build_ibwoa_variants(population_size, max_iterations, seed=seed)
     variants.update(build_extra_variants(population_size, max_iterations, seed=seed))
     if solver_key not in variants:
@@ -139,9 +134,6 @@ def profile_from_solver(solver) -> Dict[str, bool]:
             chaotic_initialization=bool(solver.chaotic_initialization),
             opposition_initialization=bool(solver.opposition_initialization),
         )
-    elif isinstance(solver, BinaryCoeffVectorWOASolver):
-        # Hệ số A, C dạng vector; vẫn dùng sigmoid và sửa nghiệm một giai đoạn.
-        profile["vector_coefficients"] = True
     elif isinstance(solver, BinaryWOASolver):
         # Binary WOA gốc chỉ lưu riêng nghiệm tốt nhất (global best archive),
         # không đưa nghiệm đó trở lại quần thể nên Best Elitism là OFF.
