@@ -455,6 +455,98 @@ class KnapsackModel:
             "experiment": experiment,
         }
 
+    def run_combined_experiment(
+        self,
+        file_path,
+        presets=None,
+        backtracking_variants=None,
+        hybrid_variants=None,
+        run_count=1,
+        seed=42,
+        population_size=30,
+        max_iterations=100,
+        backtracking_timeout=30.0,
+        hybrid_timeout=30.0,
+    ):
+        """Chạy chung các họ thuật toán đã chọn trên cùng một dataset.
+
+        Mỗi họ chạy bằng đúng hàm riêng của nó (cùng seed, cùng số lần chạy),
+        rồi gộp thành một kết quả duy nhất để so sánh trong một bảng và một
+        bộ biểu đồ.
+        """
+        parts = []
+        if presets:
+            parts.append(self.run_woa_experiment(
+                file_path, presets=presets, run_count=run_count, seed=seed,
+                population_size=population_size, max_iterations=max_iterations,
+            ))
+        if backtracking_variants:
+            parts.append(self.run_backtracking_experiment(
+                file_path, backtracking_variants, timeout=backtracking_timeout,
+            ))
+        if hybrid_variants:
+            parts.append(self.run_hybrid_experiment(
+                file_path, hybrid_variants, run_count=run_count, seed=seed,
+                population_size=population_size, max_iterations=max_iterations,
+                timeout=hybrid_timeout,
+            ))
+        if not parts:
+            raise ValueError("Select at least one algorithm variant.")
+        if len(parts) == 1:
+            return parts[0]
+
+        runs, variants, extras, families, preset_entries = [], [], {}, [], []
+        for part in parts:
+            runs += part["runs"]
+            for variant, variant_summary in part["summary_by_algorithm"].items():
+                if variant in extras:
+                    raise ValueError(f"Variant name used by two families: {variant}")
+                variants.append(variant)
+                extras[variant] = {
+                    key: value for key, value in variant_summary.items()
+                    if key in ("preset_kind", "preset", "timed_out")
+                }
+            experiment = part.get("experiment", {})
+            families.append(experiment.get("family", "WOA"))
+            preset_entries += experiment.get("presets", [])
+        expected = runs[0].get("expected")
+        summary, summary_by_algorithm, best_run = self._summarize_runs(runs, variants, expected)
+        for variant, extra in extras.items():
+            summary_by_algorithm[variant].update(extra)
+        first = parts[0]["experiment"]
+        experiment = {
+            "experiment_id": f"EXP-{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}",
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "family": "Combined",
+            "families": families,
+            "dataset": first.get("dataset"),
+            "dataset_path": str(file_path),
+            "n": first.get("n"),
+            "capacity": first.get("capacity"),
+            "reference_optimum": expected,
+            "run_count": run_count,
+            "base_seed": seed,
+            "seed_rule": "run k (1-based) uses base_seed + k - 1; Backtracking runs once",
+            "population_size": population_size,
+            "max_iterations": max_iterations,
+            "backtracking_timeout": backtracking_timeout,
+            "hybrid_timeout": hybrid_timeout,
+            "presets": preset_entries,
+            "selection": {
+                "woa_presets": [p.id for p in (presets or [])],
+                "backtracking": list(backtracking_variants or []),
+                "hybrid": list(hybrid_variants or []),
+            },
+        }
+        return {
+            "summary": summary,
+            "summary_by_algorithm": summary_by_algorithm,
+            "runs": runs,
+            "best_run": best_run,
+            "dataset": first.get("dataset"),
+            "experiment": experiment,
+        }
+
     @staticmethod
     def save_experiment_record(result, directory=EXPERIMENT_LOG_DIR):
         """Ghi toàn bộ kết quả kèm cấu hình preset ra JSON để tái lập thực nghiệm."""
