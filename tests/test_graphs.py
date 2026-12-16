@@ -162,7 +162,9 @@ class TestBacktrackingFromAlgorithmsPage(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             window = MainWindow()
-            controller = MainController(window, PresetStore(Path(tmp) / "p.json"))
+            from models.experiment_store import ExperimentStore
+            controller = MainController(window, PresetStore(Path(tmp) / "p.json"),
+                                        ExperimentStore(Path(tmp) / "logs"))
             window.algorithm_family_combo.setCurrentText("Backtracking")
             window.dataset_combo.setCurrentIndex(window.dataset_combo.findData(str(SMALL)))
             if window.dataset_combo.currentData() != str(SMALL):

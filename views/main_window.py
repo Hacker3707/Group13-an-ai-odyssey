@@ -3,6 +3,8 @@
 Keeps the legacy MainController API while exposing new configuration getters.
 The View does not execute algorithms; Controllers/Workers remain responsible.
 """
+import html
+from datetime import datetime
 from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, Qt, Signal
 from PySide6.QtWidgets import (
@@ -16,7 +18,8 @@ from PySide6.QtWidgets import (
 
 from models.preset_manager import BUILTIN_DEFINITIONS, MECHANISMS
 from views.preset_panel import PresetPanel
-from views.graph_panel import BACKTRACKING_VARIANTS, GraphPanel
+from views.graph_panel import BACKTRACKING_VARIANTS, BT_SHORT, GraphPanel
+from views.workspace_pages import ExperimentsPage, HistoryPage, ReportsPage
 
 
 LIGHT_STYLE = """
@@ -32,6 +35,9 @@ QPushButton#navButton:checked { color:#183D32; background:#D9EBDD; }
 QLabel#pageTitle { color:#1B3D2D; font-size:21pt; font-weight:700; }
 QLabel#pageSubtitle, QLabel#muted { color:#738278; font-size:9pt; }
 QLabel#sectionTitle { color:#254936; font-size:11pt; font-weight:700; }
+QLabel#crossFamily { color:#315641; background:#EEF5F0; border:1px solid #D6E6DA; border-radius:8px; padding:5px 10px; font-size:9pt; }
+QPushButton#linkButton { background:transparent; border:none; color:#28734D; font-weight:700; padding:4px 6px; }
+QPushButton#linkButton:hover { text-decoration:underline; }
 QFrame#surface, QFrame#kpiCard { background:white; border:1px solid #E2EAE4; border-radius:11px; }
 QLabel#kpiTitle { color:#718077; font-size:8pt; font-weight:600; }
 QLabel#kpiValue { color:#214B35; font-size:18pt; font-weight:700; }
@@ -73,6 +79,7 @@ class MainWindow(QMainWindow):
     run_backtracking_requested = Signal()
     run_woa_requested = Signal()
     run_hybrid_requested = Signal()
+    run_combined_requested = Signal()
     run_full_benchmark_requested = Signal()
     preset_save_requested = Signal(dict)
     graph_backtracking_requested = Signal(str, list, float)
@@ -100,6 +107,8 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1120, 720)
         self._dataset_paths = []
         self._active_family = "Backtracking"
+        # Lựa chọn của các family dùng danh sách thường, giữ lại khi đổi family.
+        self._family_checks = {"Backtracking": [], "Hybrid Backtracking + WOA": []}
         self._running = False
         self._full_benchmark_active = False
         self._run_counter = 0
@@ -308,7 +317,21 @@ class MainWindow(QMainWindow):
         vtitle = QLabel("Algorithm variants")
         vtitle.setObjectName("sectionTitle")
         vh.addWidget(vtitle)
-        vh.addStretch()
+        # Các thuật toán đã chọn ở family khác: chạy chung trong cùng experiment.
+        self.other_families_label = QLabel("")
+        self.other_families_label.setObjectName("crossFamily")
+        self.other_families_label.setWordWrap(True)
+        self.other_families_label.setTextFormat(Qt.TextFormat.RichText)
+        self.other_families_label.setToolTip(
+            "These variants were ticked under another family and run together with this one."
+        )
+        self.clear_other_families_button = QPushButton("Clear")
+        self.clear_other_families_button.setObjectName("linkButton")
+        self.clear_other_families_button.setToolTip("Untick the variants of the other families")
+        self.clear_other_families_button.clicked.connect(self._clear_other_families)
+        vh.addSpacing(12)
+        vh.addWidget(self.other_families_label, 1)
+        vh.addWidget(self.clear_other_families_button)
         self.select_all_variants = QCheckBox("Select all")
         vh.addWidget(self.select_all_variants)
         variants_col.addLayout(vh)
@@ -508,27 +531,64 @@ class MainWindow(QMainWindow):
         return page
 
     def _build_experiments_page(self):
-        page, layout = self._page("Experiments", "Manage experiment configurations and benchmark batches.")
-        self.experiments_table = self._table(["Experiment ID", "Family", "Variants", "Dataset", "Runs", "Seed", "Status"]); layout.addWidget(self.experiments_table, 1)
-        note = QLabel("Saved configurations and batch execution will be connected through the Experiment Controller."); note.setObjectName("muted"); layout.addWidget(note)
+        page, layout = self._page("Experiments", "Every experiment is saved with its configuration. Open its results again or reuse its settings.")
+        self.experiments_view = ExperimentsPage()
+        self.experiments_table = self.experiments_view.table
+        layout.addWidget(self.experiments_view, 1)
         return page
 
     def _build_history_page(self):
-        page, layout = self._page("History", "Review previous runs and experiment batches.")
-        tools = QHBoxLayout(); self.history_search = QLineEdit(); self.history_search.setPlaceholderText("Search experiment, algorithm or dataset..."); tools.addWidget(self.history_search, 1)
-        self.export_history_button = QPushButton("Export CSV"); self.delete_history_button = QPushButton("Delete Selected")
-        tools.addWidget(self.export_history_button); tools.addWidget(self.delete_history_button); layout.addLayout(tools)
-        self.global_history_table = self._table(["Experiment ID", "Algorithm", "Dataset", "Run", "Best Value", "Time", "Date", "Status"]); layout.addWidget(self.global_history_table, 1)
+        page, layout = self._page("History", "Every run of every saved experiment, with search, CSV export and clean-up.")
+        self.history_view = HistoryPage()
+        self.global_history_table = self.history_view.table
+        self.history_search = self.history_view.search
+        self.export_history_button = self.history_view.export_button
+        self.delete_history_button = self.history_view.delete_button
+        layout.addWidget(self.history_view, 1)
         return page
 
     def _build_reports_page(self):
         page, layout = self._page("Reports", "Generate and export experiment summaries for research documentation.")
-        frame = self._surface(); form = QFormLayout(frame)
-        self.report_scope_combo = QComboBox(); self.report_scope_combo.addItems(["Selected experiment", "Selected dataset", "All experiments"])
-        self.report_format_combo = QComboBox(); self.report_format_combo.addItems(["CSV", "Excel", "PDF"])
-        form.addRow("Report scope", self.report_scope_combo); form.addRow("Export format", self.report_format_combo); layout.addWidget(frame)
-        self.generate_report_button = QPushButton("Generate Report"); self.generate_report_button.setObjectName("primaryButton"); layout.addWidget(self.generate_report_button); layout.addStretch()
+        self.reports_view = ReportsPage()
+        self.report_scope_combo = self.reports_view.scope_combo
+        self.report_format_combo = self.reports_view.format_combo
+        self.generate_report_button = self.reports_view.generate_button
+        layout.addWidget(self.reports_view, 1)
         return page
+
+    # ---------- workspace pages ----------
+    def set_experiment_records(self, summaries, history_rows, datasets, note=""):
+        self.experiments_view.set_summaries(summaries, note)
+        self.history_view.set_rows(history_rows)
+        self.reports_view.set_sources(summaries, datasets)
+        self.overview_kpis["experiments"].setText(str(len(summaries)))
+        self.overview_kpis["runs"].setText(str(len(history_rows)))
+
+    def apply_configuration(self, config):
+        """Đưa cấu hình của một experiment cũ lên trang Algorithms (chưa chạy)."""
+        index = self.dataset_combo.findData(config.get("dataset_path"))
+        if index < 0:
+            index = self.dataset_combo.findText(config.get("dataset", ""))
+        if index >= 0:
+            self.dataset_combo.setCurrentIndex(index)
+        for spin, key in ((self.runs_spin, "run_count"), (self.seed_spin, "seed"),
+                          (self.population_size_spin, "population_size"),
+                          (self.max_iterations_spin, "max_iterations")):
+            if isinstance(config.get(key), int):
+                spin.setValue(config[key])
+        self._family_checks["Backtracking"] = list(config.get("backtracking", []))
+        self._family_checks["Hybrid Backtracking + WOA"] = list(config.get("hybrid", []))
+        self.preset_panel.set_all_checked(False)
+        self.preset_panel.set_checked(config.get("woa_presets", []))
+        family = config.get("family", "WOA")
+        if family not in ("WOA", "Backtracking", "Hybrid Backtracking + WOA"):
+            family = "WOA" if config.get("woa_presets") else "Backtracking" if config.get("backtracking") else "Hybrid Backtracking + WOA"
+        self._active_family = None  # buộc nạp lại danh sách theo lựa chọn mới
+        self.algorithm_family_combo.blockSignals(True)
+        self.algorithm_family_combo.setCurrentText(family)
+        self.algorithm_family_combo.blockSignals(False)
+        self._on_family_changed(family)
+        self.navigate("algorithms")
 
     def _install_wheel_guard(self):
         self._wheel_guard = _WheelGuard(self)
@@ -541,23 +601,94 @@ class MainWindow(QMainWindow):
         self.algorithm_family_combo.currentTextChanged.connect(self._on_family_changed)
         self.select_all_variants.toggled.connect(self._select_all_variants)
         self.run_button.clicked.connect(self._dispatch_run)
+        self.variant_list.itemChanged.connect(self._on_variant_item_changed)
         self._on_family_changed("Backtracking")
 
+    FAMILY_SHORT = {"Backtracking": "Backtracking", "WOA": "WOA", "Hybrid Backtracking + WOA": "Hybrid"}
+
+    def _remember_list_checks(self):
+        if self._active_family in self._family_checks:
+            self._family_checks[self._active_family] = [
+                self.variant_list.item(i).text() for i in range(self.variant_list.count())
+                if self.variant_list.item(i).checkState() == Qt.CheckState.Checked
+            ]
+
     def _on_family_changed(self, family):
-        self._active_family = family; self.variant_list.clear()
+        self._remember_list_checks()
+        self._active_family = family
+        self.variant_list.blockSignals(True)
+        self.variant_list.clear()
         is_woa = family == "WOA"
         is_hybrid = family == "Hybrid Backtracking + WOA"
         self.variant_stack.setCurrentWidget(self.preset_panel if is_woa else self.variant_list)
         self.variant_stack.setMaximumHeight(16777215 if is_woa else 142)
         if not is_woa:
             variants = self.HYBRID_VARIANTS if is_hybrid else self.BACKTRACKING_VARIANTS
+            remembered = set(self._family_checks.get(family, []))
             for name in variants:
-                item = QListWidgetItem(name); item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable); item.setCheckState(Qt.CheckState.Unchecked); self.variant_list.addItem(item)
+                item = QListWidgetItem(name); item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Checked if name in remembered else Qt.CheckState.Unchecked)
+                self.variant_list.addItem(item)
+        self.variant_list.blockSignals(False)
         self.select_all_variants.setVisible(not is_woa)
         self.select_all_variants.blockSignals(True); self.select_all_variants.setChecked(False); self.select_all_variants.blockSignals(False)
-        self.run_button.setText(self._run_button_label())
+        self._update_cross_family()
+
+    def _on_variant_item_changed(self, _item):
+        self._remember_list_checks()
+        self._update_cross_family()
+
+    def family_selections(self):
+        """{family: [nhãn ngắn]} cho mọi family đang có lựa chọn."""
+        self._remember_list_checks()
+        selections = {}
+        woa = [self.preset_panel.preset(pid) for pid in self.selected_preset_ids()]
+        woa = [p.code for p in woa if p is not None]
+        if woa:
+            selections["WOA"] = woa
+        if self._family_checks["Backtracking"]:
+            selections["Backtracking"] = [
+                BT_SHORT.get(name, name) for name in self._family_checks["Backtracking"]
+            ]
+        if self._family_checks["Hybrid Backtracking + WOA"]:
+            selections["Hybrid Backtracking + WOA"] = list(self._family_checks["Hybrid Backtracking + WOA"])
+        return selections
+
+    def _update_cross_family(self):
+        others = {f: v for f, v in self.family_selections().items() if f != self._active_family}
+        if others:
+            parts = [f"<b>{self.FAMILY_SHORT[f]}:</b> {html.escape(', '.join(v))}" for f, v in others.items()]
+            self.other_families_label.setText("Also runs with &nbsp;" + " &nbsp;·&nbsp; ".join(parts))
+        self.other_families_label.setVisible(bool(others))
+        self.clear_other_families_button.setVisible(bool(others))
+        if not self._running:
+            self.run_button.setText(self._run_button_label())
+
+    def _clear_other_families(self):
+        for family in list(self._family_checks):
+            if family != self._active_family:
+                self._family_checks[family] = []
+        if self._active_family != "WOA":
+            self.preset_panel.set_all_checked(False)
+        self._update_cross_family()
+
+    def selected_backtracking_variants(self):
+        self._remember_list_checks()
+        return list(self._family_checks["Backtracking"])
+
+    def selected_hybrid_variants(self):
+        self._remember_list_checks()
+        return list(self._family_checks["Hybrid Backtracking + WOA"])
+
+    def is_combined_run(self):
+        selections = self.family_selections()
+        return len(selections) > 1 or (bool(selections) and self._active_family not in selections)
 
     def _run_button_label(self):
+        selections = self.family_selections()
+        if self.is_combined_run():
+            counts = " + ".join(f"{len(v)} {self.FAMILY_SHORT[f]}" for f, v in selections.items())
+            return f"Run Experiment ({counts})"
         if self._active_family == "WOA":
             return "Run WOA Experiment"
         if self._active_family == "Hybrid Backtracking + WOA":
@@ -569,6 +700,7 @@ class MainWindow(QMainWindow):
         for i in range(self.variant_list.count()): self.variant_list.item(i).setCheckState(state)
 
     def _on_preset_selection_changed(self):
+        self._update_cross_family()
         if self._running:
             return
         count = len(self.preset_panel.checked_preset_ids())
@@ -586,6 +718,8 @@ class MainWindow(QMainWindow):
     def _dispatch_run(self):
         if not self.selected_dataset_path():
             self.show_warning("Please select a dataset."); return
+        if self.is_combined_run():
+            self.run_combined_requested.emit(); return
         if not self.selected_algorithm_variants():
             self.show_warning("Please select at least one algorithm variant."); return
         # Keep dispatch in the controller; the View only emits the selected request.
@@ -891,12 +1025,6 @@ class MainWindow(QMainWindow):
                 run.get("seed", "--"), optimality,
                 "Yes" if run.get("feasible") else "No",
             ])
-            self._append_row(self.global_history_table, [
-                f"SESSION-{row_number:04d}", variant,
-                run.get("name", data.get("dataset", "--")), row_number,
-                run.get("best_value", "--"), f'{float(run.get("time", 0.0)):.6f}',
-                "--", run.get("status", "COMPLETED"),
-            ])
             self._run_counter += 1
 
         summary_by_algorithm = data.get("summary_by_algorithm", {})
@@ -985,6 +1113,9 @@ class MainWindow(QMainWindow):
             ])
 
         total_runs = len(data.get("runs", []))
+        bench_id = f"BENCH-{datetime.now():%Y%m%d-%H%M%S}"
+        bench_date = f"{datetime.now():%Y-%m-%d %H:%M:%S}"
+        session_rows = []
         for run in data.get("runs", []):
             self._run_counter += 1
             status = (
@@ -992,19 +1123,17 @@ class MainWindow(QMainWindow):
                 else "OPTIMAL" if run.get("is_optimal")
                 else "COMPLETED"
             )
-            self._append_row(self.global_history_table, [
-                f"SESSION-{self._run_counter:04d}",
-                run.get("algorithm", "--"),
-                run.get("dataset", "--"),
-                run.get("run", "--"),
-                run.get("best_value", "--"),
-                f'{float(run.get("exec_time", 0.0)):.6f}',
-                "--",
-                status,
-            ])
-        self.overview_kpis["runs"].setText(str(self._run_counter))
-        self._experiment_counter += 1
-        self.overview_kpis["experiments"].setText(str(self._experiment_counter))
+            gap = run.get("gap")
+            session_rows.append({
+                "experiment_id": bench_id, "date": bench_date, "family": "Benchmark",
+                "algorithm": run.get("algorithm", "--"), "dataset": run.get("dataset", "--"),
+                "run": run.get("run", "--"), "seed": run.get("seed", "--"),
+                "best_value": run.get("best_value", "--"),
+                "gap": "--" if gap is None else f"{gap:.4f}",
+                "time": f'{float(run.get("exec_time", 0.0)):.6f}', "status": status,
+            })
+        # Benchmark không có file record riêng nên chỉ giữ trong phiên làm việc.
+        self.history_view.add_session_rows(session_rows)
         self.overview_kpis["best"].setText("See dataset table")
         self.full_benchmark_status.setText(
             f'Completed: {data.get("dataset_count", 0)} datasets, '

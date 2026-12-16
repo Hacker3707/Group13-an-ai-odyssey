@@ -317,7 +317,8 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
         from controllers.main_controller import MainController
         from views.main_window import MainWindow
         self.window = MainWindow()
-        self.controller = MainController(self.window, self.store)
+        from models.experiment_store import ExperimentStore
+        self.controller = MainController(self.window, self.store, ExperimentStore(Path(self.tmp.name) / "logs"))
         self.window.algorithm_family_combo.setCurrentText("WOA")
         self.panel = self.window.preset_panel
 

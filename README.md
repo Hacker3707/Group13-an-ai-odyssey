@@ -23,6 +23,35 @@ iteration count, run count and seed. Each hybrid run has a 30-second time
 limit; results, convergence graphs and experiment records are displayed in the
 same tabs as the other algorithm families.
 
+### Running several families together
+
+Variants ticked in one family stay ticked when you switch to another. The
+row next to **Algorithm variants** lists what is ticked in the other
+families (for example `Backtracking: Original BT, Branch & Bound` while the
+WOA presets are on screen), and **Run Experiment (3 WOA + 2 Backtracking)**
+runs all of them on the same dataset with the same run count and seed.
+Backtracking runs once per variant because it is deterministic. Results,
+the comparison table and the Graphs tab show every family together.
+**Clear** unticks the other families.
+
+### Experiments, History and Reports
+
+Every experiment (WOA, Backtracking, Hybrid or combined) is saved to
+`data/experiment_logs/EXP-*.json` with its configuration and every run.
+
+- **Experiments** lists the saved experiments. **Open Results** shows them
+  again in the Results and Graphs tabs, **Use Configuration** puts the same
+  dataset, run count, seed, population, iterations and ticked variants back
+  on the Algorithms page, and **Delete** removes the files.
+- **History** lists every run of every saved experiment with its gap to the
+  optimum, with search, a family filter, **Export CSV** for the visible rows
+  and **Delete Selected**. Run Full Benchmark results appear here for the
+  current session.
+- **Reports** previews a summary per experiment and algorithm for the
+  selected experiment, a dataset or all experiments, and exports it as CSV
+  (plus `*_runs.csv`), Excel (Summary and Runs sheets, needs `openpyxl`) or
+  PDF (summary table, convergence and runtime charts per experiment).
+
 ### Graphs
 
 After every experiment the **Graphs** tab redraws four charts for the

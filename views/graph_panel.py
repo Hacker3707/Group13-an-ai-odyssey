@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
     QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
 )
 
+from models.chart_palette import CATEGORICAL, GRID, INK, MARKERS, MUTED
+
 BACKTRACKING_VARIANTS = (
     "Original Backtracking",
     "Backtracking + Branch Ordering",
@@ -46,9 +48,6 @@ BT_STYLE = {
     "Backtracking + Bound-based Pruning": ("#4A4A4A", (0, (6, 2, 1, 2)), "^"),
     "Branch and Bound": ("#111111", (0, (10, 3)), "P"),
 }
-# Bảng màu phân loại 8 ô (thứ tự cố định, không xoay vòng).
-CATEGORICAL = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
-MARKERS = ("o", "s", "^", "v", "D", "P", "X", "*")
 MAX_WOA_SERIES = len(CATEGORICAL)
 # Matplotlib 3.10 thay vert=False bằng orientation="horizontal".
 _HORIZONTAL = (
@@ -63,9 +62,6 @@ CHARTS = (
     ("box", "Quality distribution (box plot)"),
     ("runtime", "Mean runtime (bar)"),
 )
-INK = "#1F2D26"
-MUTED = "#5D6B63"
-GRID = "#E3E9E5"
 
 PANEL_STYLE = """
 QFrame#graphPane { background:white; border:1px solid #E2EAE4; border-radius:10px; }
@@ -221,30 +217,32 @@ class GraphPanel(QWidget):
     # Dữ liệu vào
     # ------------------------------------------------------------------
     def set_experiment(self, data):
-        """Nhận kết quả một lần chạy (WOA hoặc Backtracking) và vẽ lại."""
+        """Nhận kết quả một lần chạy (một họ hoặc nhiều họ chạy chung) và vẽ lại."""
         runs = data.get("runs", [])
         if not runs:
             return
         experiment = data.get("experiment", {})
         path = experiment.get("dataset_path") or self._dataset_path
-        family = experiment.get("family") or runs[0].get("family") or "WOA"
         if path != self._dataset_path:
             self._woa = {}
         self._dataset_path = path
         self._dataset = data.get("dataset", experiment.get("dataset"))
         self._expected = runs[0].get("expected", experiment.get("reference_optimum"))
-        if family == "Backtracking":
-            self._store_backtracking(path, runs)
-            self._bt_primary = True
-        else:
+        bt_runs = [run for run in runs if run.get("family") == "Backtracking"]
+        other_runs = [run for run in runs if run.get("family") != "Backtracking"]
+        if bt_runs:
+            self._store_backtracking(path, bt_runs)
+        if other_runs:
+            # WOA và Hybrid đều chạy nhiều lần với seed khác nhau nên vẽ như nhau.
             self._woa = {}
             self._colors = {}
-            for run in runs:
+            for run in other_runs:
                 self._woa.setdefault(run["variant"], []).append(run)
-            self._bt_primary = False
             self.series_list.clear()
             for variant in list(self._woa)[:MAX_WOA_SERIES]:
                 self._color_for(variant)
+        # Backtracking được chọn chạy chung thì luôn hiện, không cần bật switch.
+        self._bt_primary = bool(bt_runs)
         self._rebuild_series_list()
         self._update_bt_status()
         self._redraw()
