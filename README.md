@@ -83,7 +83,8 @@ With the **WOA** family selected, the variant area has two panels:
 
 **Create New Preset** starts from the inspected preset (or a blank
 configuration), lets you toggle mechanisms and set parameters, and saves the
-result to `data/custom_presets.json`. Built-in presets are read-only; custom
+result to `data/custom_presets.json`. This file is local to each machine and is
+not tracked by git, so saving a preset never blocks `git pull`. Built-in presets are read-only; custom
 presets can be edited or deleted. Presets store mechanisms and algorithm-specific
 parameters; population size, maximum iterations, run count and seed belong to the
 shared experiment settings. Custom presets always run through
