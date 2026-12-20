@@ -2,6 +2,12 @@
 ## Introduction
 Uhh gonna call it the Whale Backsack Solver!
 
+## This group contains 4 hazardous members:
+1. Võ Nguyễn Ngọc Hà - 31241021281 - Hacker3707
+2. Mai Ngọc Ánh - 31241022888 - Meringoc
+3. Hồ Minh Khang - 31241023603 - khangho31241023603-star
+4. Lam Chí Hiển - 31241024729 - HeinCheese
+
 ## Running the desktop UI
 
 Run `python -m pip install -r requirements.txt`, then launch the app with
@@ -95,8 +101,3 @@ git) with the preset name, type, mechanism profile, population size, maximum
 iterations, `b` and seed of every run, so editing or deleting a preset later
 does not change past records.
 
-## This group contains 4 hazardous members:
-1. Võ Nguyễn Ngọc Hà - 31241021281 - Hacker3707
-2. Mai Ngọc Ánh - 31241022888 - Meringoc
-3. Hồ Minh Khang - 31241023603 - 
-4. Lam Chí Hiển - 31241024729 - HeinCheese
