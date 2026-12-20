@@ -392,8 +392,8 @@ class MainWindow(QMainWindow):
         # Legacy names: current controller appends a single run to self.table.
         self.table = self.results_table
 
-        page.adjustSize()
-        page.setMinimumHeight(max(page.sizeHint().height(), 900))
+        # Follow the current family's size hint instead of keeping the tall WOA panel's height.
+        page.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
 
         page_scroll = QScrollArea()
         page_scroll.setObjectName("algorithmsPageScroll")
@@ -490,11 +490,8 @@ class MainWindow(QMainWindow):
             "Time (s)", "Seed", "Optimality", "Feasible",
         ])
         self.results_table.setMinimumHeight(210)
-        self.results_table.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Fixed,
-        )
-        all_runs_layout.addWidget(self.results_table, 0)
+        # Let the table and details share extra height from taller variant tabs.
+        all_runs_layout.addWidget(self.results_table, 1)
 
         detail_title = QLabel("Selected run details")
         detail_title.setObjectName("sectionTitle")
@@ -503,17 +500,12 @@ class MainWindow(QMainWindow):
         self.details = QTextEdit()
         self.details.setReadOnly(True)
         self.details.setMinimumHeight(112)
-        self.details.setMaximumHeight(145)
-        self.details.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Fixed,
-        )
         self.details.setPlaceholderText(
             "Select a run to inspect selected items, solution vector, "
             "best position, seed and optimality gap."
         )
         self.woa_details = self.details
-        all_runs_layout.addWidget(self.details, 0)
+        all_runs_layout.addWidget(self.details, 1)
 
         self.algorithm_result_tabs.addTab(all_runs_page, "All runs")
         layout.addWidget(self.algorithm_result_tabs, 1)
