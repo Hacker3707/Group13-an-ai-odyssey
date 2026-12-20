@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from models.preset_manager import (
-    BUILTIN, DEFAULT_PARAMETERS, MECHANISMS, MECHANISM_KEYS,
+    BUILTIN, DEFAULT_PARAMETERS, MECHANISMS, MECHANISM_KEYS, normalize_mechanisms,
 )
 
 ROLE_ID = Qt.ItemDataRole.UserRole
@@ -23,13 +23,15 @@ BLANK_TEMPLATE = "__blank__"
 MECHANISM_GROUPS = [
     (
         "BINARY REPRESENTATION & FEASIBILITY",
-        ["v_shaped", "two_stage_repair"],
+        ["v_shaped", "random_key", "random_key_ratio", "two_stage_repair"],
     ),
     (
         "SEARCH STRATEGY & OPERATORS",
         [
             "bit_mutation",
             "local_search",
+            "local_search_fill",
+            "local_search_align",
             "vector_coefficients",
         ],
     ),
@@ -337,6 +339,7 @@ class PresetPanel(QWidget):
                 row += 1
 
         self.mechanism_table.setColumnWidth(1, 96)
+        self._editor_checks_all["local_search"].toggled.connect(self._on_local_search_toggled)
 
         self.mechanism_table.setMinimumHeight(
             46 * len(MECHANISMS)
@@ -612,7 +615,21 @@ class PresetPanel(QWidget):
         self.param_widgets["mutation_rate"].setEnabled(checks["bit_mutation"].isChecked())
         self.param_widgets["restart_after"].setEnabled(checks["restart"].isChecked())
         self.param_widgets["restart_fraction"].setEnabled(checks["restart"].isChecked())
-        self.param_widgets["local_search_passes"].setEnabled(checks["local_search"].isChecked())
+        local_search = checks["local_search"].isChecked()
+        self.param_widgets["local_search_passes"].setEnabled(local_search)
+        for key in ("local_search_fill", "local_search_align"):
+            checks[key].setEnabled(local_search)
+        random_key = checks["random_key"].isChecked()
+        checks["random_key_ratio"].setEnabled(random_key)
+        # V-shaped và Random-key là hai cách giải mã, chỉ bật được một.
+        checks["v_shaped"].setEnabled(not random_key)
+        checks["random_key"].setEnabled(not checks["v_shaped"].isChecked())
+
+    def _on_local_search_toggled(self, on):
+        """Bật swap 1-1 thì bật sẵn hai bước phụ, giống Local Search gộp trước đây."""
+        if on and self._editor_checks:
+            for key in ("local_search_fill", "local_search_align"):
+                self._editor_checks[key].setChecked(True)
 
     # ------------------------------------------------------------------
     # Mechanism Profile: chế độ tạo / sửa
@@ -685,6 +702,7 @@ class PresetPanel(QWidget):
 
     def editor_values(self):
         mechanisms = {key: check.isChecked() for key, check in self._editor_checks.items()}
+        mechanisms = normalize_mechanisms(mechanisms)
         mutation = self.param_widgets["mutation_rate"].value()
         parameters = {
             "b": round(self.param_widgets["b"].value(), 4),
