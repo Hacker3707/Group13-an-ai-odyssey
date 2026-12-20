@@ -206,23 +206,45 @@ class MainWindow(QMainWindow):
             ("Experiments", "experiments"), ("Runs Completed", "runs"), ("Best Objective", "best")]):
             card, value = self._kpi(label); self.overview_kpis[key] = value; grid.addWidget(card, 0, i)
         layout.addLayout(grid)
+        middle = QHBoxLayout()
+        middle.setSpacing(20)
         coverage = self._surface(); cl = QVBoxLayout(coverage); cl.setContentsMargins(17, 15, 17, 15); cl.setSpacing(12)
         h = QLabel("Dataset coverage"); h.setObjectName("sectionTitle"); cl.addWidget(h)
         self.coverage_table = self._table(["Dataset", "Type", "Items", "Algorithms Tested", "Status"]); cl.addWidget(self.coverage_table)
-        layout.addWidget(coverage, 1)
-        bottom = QHBoxLayout(); bottom.setSpacing(20); ranking = self._surface(); rl = QVBoxLayout(ranking); rl.setContentsMargins(17, 15, 17, 15); rl.setSpacing(12)
+        header = self.coverage_table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        middle.addWidget(coverage, 2)
+        middle.addWidget(self._build_benchmark_panel(), 1)
+        layout.addLayout(middle, 1)
+
+        ranking = self._surface(); rl = QVBoxLayout(ranking); rl.setContentsMargins(17, 15, 17, 15); rl.setSpacing(12)
         rh = QLabel("Best-performing algorithms"); rh.setObjectName("sectionTitle"); rl.addWidget(rh)
         self.ranking_table = self._table([
             "Dataset", "Algorithm", "Mean Value", "Mean Gap",
             "Mean Time", "Optimal Rate", "Feasible",
         ]); rl.addWidget(self.ranking_table)
-        actions = QVBoxLayout(); actions.setContentsMargins(4, 8, 4, 8); actions.setSpacing(14); actions.addStretch()
+        layout.addWidget(ranking, 1)
+        return page
+
+    def _build_benchmark_panel(self):
+        panel = self._surface()
+        actions = QVBoxLayout(panel)
+        actions.setContentsMargins(17, 15, 17, 15)
+        actions.setSpacing(8)
+        title = QLabel("Standard benchmark")
+        title.setObjectName("sectionTitle")
+        actions.addWidget(title)
         note = QLabel(
-            "Standard benchmark: Original Backtracking + Binary WOA "
+            "Original Backtracking + Binary WOA "
             "across datasets up to n=200. Uses shared run count, seed, population "
             "size and iteration settings (30s solver timeout)."
-        ); note.setObjectName("muted"); note.setWordWrap(True); actions.addWidget(note)
-        self.full_benchmark_status = QLabel("Ready. This benchmark is connected.")
+        )
+        note.setObjectName("muted")
+        note.setWordWrap(True)
+        actions.addWidget(note)
+        actions.addStretch()
+        self.full_benchmark_status = QLabel("Ready.")
         self.full_benchmark_status.setObjectName("muted")
         self.full_benchmark_status.setWordWrap(True)
         actions.addWidget(self.full_benchmark_status)
@@ -231,10 +253,11 @@ class MainWindow(QMainWindow):
         self.full_benchmark_progress.setValue(0)
         self.full_benchmark_progress.setVisible(False)
         actions.addWidget(self.full_benchmark_progress)
-        self.full_benchmark_button = QPushButton("Run Full Benchmark"); self.full_benchmark_button.setObjectName("primaryButton")
-        self.full_benchmark_button.clicked.connect(self.run_full_benchmark_requested.emit); actions.addWidget(self.full_benchmark_button); actions.addStretch()
-        bottom.addWidget(ranking, 3); bottom.addLayout(actions, 1); layout.addLayout(bottom, 2)
-        return page
+        self.full_benchmark_button = QPushButton("Run Full Benchmark")
+        self.full_benchmark_button.setObjectName("primaryButton")
+        self.full_benchmark_button.clicked.connect(self.run_full_benchmark_requested.emit)
+        actions.addWidget(self.full_benchmark_button)
+        return panel
 
     # ---------- algorithms page ----------
     def _build_algorithms_page(self):
