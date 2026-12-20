@@ -36,6 +36,11 @@ DEFAULT_STORE_PATH = Path(__file__).resolve().parents[1] / "data" / "custom_pres
 MECHANISMS = (
     ("v_shaped", "V-shaped transfer",
      "Hàm chuyển chữ V: xác suất lật bit hiện tại bằng |tanh(Δy)|."),
+    ("random_key", "Random-key decoding",
+     "Giải mã kiểu random-key: xếp đồ vật theo vị trí giảm dần rồi cho vào túi mọi vật còn vừa. "
+     "Không bật chung với V-shaped transfer."),
+    ("random_key_ratio", "Random-key: v/w bias",
+     "Độ ưu tiên = (v/w) · sigmoid(vị trí) thay cho vị trí. Chỉ có tác dụng khi bật Random-key decoding."),
     ("two_stage_repair", "Two-stage repair",
      "Bỏ vật có v/w thấp đến khi hợp lệ, rồi thêm vật v/w cao còn vừa túi."),
     ("nonlinear_convergence", "Nonlinear convergence",
@@ -82,6 +87,7 @@ def normalize_mechanisms(mechanisms) -> Dict[str, bool]:
     profile = {key: bool(raw.get(key, False)) for key in MECHANISM_KEYS}
     for key in LOCAL_SEARCH_STEPS:
         profile[key] = profile[key] and profile["local_search"]
+    profile["random_key_ratio"] = profile["random_key_ratio"] and profile["random_key"]
     return profile
 MECHANISM_LABELS = {key: label for key, label, _ in MECHANISMS}
 
@@ -149,6 +155,8 @@ def profile_from_solver(solver) -> Dict[str, bool]:
             cosine_convergence=bool(solver.cosine_convergence),
             bit_mutation=bool(solver.bit_mutation),
             restart=solver.restart_after is not None,
+            random_key=bool(solver.random_key),
+            random_key_ratio=bool(solver.random_key and solver.random_key_ratio),
             local_search=bool(solver.local_search),
             local_search_fill=bool(solver.local_search and solver.local_search_fill),
             local_search_align=bool(solver.local_search and solver.local_search_align),
@@ -290,6 +298,8 @@ def custom_solver_kwargs(
         ),
         "restart_after": int(p["restart_after"]) if m["restart"] else None,
         "restart_fraction": float(p["restart_fraction"]),
+        "random_key": m["random_key"],
+        "random_key_ratio": m["random_key_ratio"],
         "local_search": m["local_search"],
         "local_search_fill": m["local_search_fill"],
         "local_search_align": m["local_search_align"],

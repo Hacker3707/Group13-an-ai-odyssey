@@ -23,7 +23,7 @@ BLANK_TEMPLATE = "__blank__"
 MECHANISM_GROUPS = [
     (
         "BINARY REPRESENTATION & FEASIBILITY",
-        ["v_shaped", "two_stage_repair"],
+        ["v_shaped", "random_key", "random_key_ratio", "two_stage_repair"],
     ),
     (
         "SEARCH STRATEGY & OPERATORS",
@@ -619,6 +619,11 @@ class PresetPanel(QWidget):
         self.param_widgets["local_search_passes"].setEnabled(local_search)
         for key in ("local_search_fill", "local_search_align"):
             checks[key].setEnabled(local_search)
+        random_key = checks["random_key"].isChecked()
+        checks["random_key_ratio"].setEnabled(random_key)
+        # V-shaped và Random-key là hai cách giải mã, chỉ bật được một.
+        checks["v_shaped"].setEnabled(not random_key)
+        checks["random_key"].setEnabled(not checks["v_shaped"].isChecked())
 
     def _on_local_search_toggled(self, on):
         """Bật swap 1-1 thì bật sẵn hai bước phụ, giống Local Search gộp trước đây."""

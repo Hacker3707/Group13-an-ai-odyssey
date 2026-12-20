@@ -75,6 +75,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
         b: float = 1.0,
         seed: Optional[int] = None,
         v_shaped: bool = False,
+        random_key: bool = False,
+        random_key_ratio: bool = False,
         two_stage_repair: bool = False,
         nonlinear_convergence: bool = False,
         cosine_convergence: bool = False,
@@ -107,12 +109,16 @@ class ImprovedBinaryWOASolver(BaseSolver):
             raise ValueError("restart_fraction must be in (0, 1].")
         if local_search_passes < 1:
             raise ValueError("local_search_passes must be at least 1.")
+        if v_shaped and random_key:
+            raise ValueError("V-shaped và Random-key là hai cách giải mã khác nhau, chỉ bật một.")
 
         self.population_size = population_size
         self.max_iterations = max_iterations
         self.b = b
         self.seed = seed
         self.v_shaped = v_shaped
+        self.random_key = random_key
+        self.random_key_ratio = random_key_ratio
         self.two_stage_repair = two_stage_repair
         # Tham số cũ nonlinear_mutation=True sẽ bật cả hai cơ chế như phiên bản trước.
         if nonlinear_mutation is not None:
@@ -160,6 +166,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
             parts.append("Vector Coefficients")
         if self.best_elitism:
             parts.append("Best Elitism")
+        if self.random_key:
+            parts.insert(0, "Random-key + v/w" if self.random_key_ratio else "Random-key")
         return "Improved Binary WOA" + (f" ({', '.join(parts)})" if parts else "")
 
     # ------------------------------------------------------------------
@@ -177,14 +185,44 @@ class ImprovedBinaryWOASolver(BaseSolver):
         """Hàm chữ V: xác suất lật bit hiện tại."""
         return np.abs(np.tanh(x))
 
+    def _random_key_decode(self, position: np.ndarray, instance: KnapsackInstance) -> np.ndarray:
+        """
+        Random-key: vị trí thực là độ ưu tiên. Xét đồ vật theo độ ưu tiên giảm dần,
+        cho vào túi mọi vật còn vừa. Nghiệm luôn hợp lệ và không thêm được vật nào nữa.
+        Độ ưu tiên là chính vị trí, hoặc (v/w) · sigmoid(vị trí) khi bật random_key_ratio.
+        """
+        w, cap = instance.w, instance.C
+        if self.random_key_ratio:
+            position = (instance.v / w) * self._sigmoid(position)
+        sol = np.zeros(len(position), dtype=np.int8)
+        load = 0
+        min_w = int(w.min())
+        for idx in np.argsort(-position, kind="stable"):
+            if load + w[idx] <= cap:
+                sol[idx] = 1
+                load += int(w[idx])
+                if cap - load < min_w:
+                    break
+        return sol
+
+    def _decode_fresh(self, position: np.ndarray, instance: KnapsackInstance,
+                      rng: np.random.Generator) -> np.ndarray:
+        """Giải mã một vị trí mới sinh (khởi tạo, Restart): random-key hoặc sigmoid."""
+        if self.random_key:
+            return self._random_key_decode(position, instance)
+        return (rng.random(len(position)) < self._sigmoid(position)).astype(np.int8)
+
     def _to_binary(
         self,
         new_position: np.ndarray,
         old_position: np.ndarray,
         old_solution: np.ndarray,
         rng: np.random.Generator,
+        instance: Optional[KnapsackInstance] = None,
     ) -> np.ndarray:
-        """Đổi vị trí thực sang chuỗi bit theo hàm chuyển đang dùng."""
+        """Đổi vị trí thực sang chuỗi bit theo cách giải mã đang dùng."""
+        if self.random_key:
+            return self._random_key_decode(new_position, instance)
         if self.v_shaped:
             flip = rng.random(len(new_position)) < self._v_transfer(new_position - old_position)
             return np.where(flip, 1 - old_solution, old_solution).astype(np.int8)
@@ -246,7 +284,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
     ) -> np.ndarray:
         """Kẹp vị trí, đổi sang nhị phân, đột biến, sửa nghiệm rồi lưu lại cho con cá voi i."""
         new_position = np.clip(new_position, LOWER_BOUND, UPPER_BOUND)
-        sol = self._to_binary(new_position, current, solutions[i], rng)
+        sol = self._to_binary(new_position, current, solutions[i], rng, instance)
         if mutation_rate > 0:
             sol = self._mutate(sol, mutation_rate, rng)
         positions[i] = new_position
@@ -448,7 +486,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
 
                 new_position = np.clip(new_position, LOWER_BOUND, UPPER_BOUND)
 
-                sol = self._to_binary(new_position, current, solutions[i], rng)
+                sol = self._to_binary(new_position, current, solutions[i], rng, instance)
                 if mutation_rate > 0:
                     sol = self._mutate(sol, mutation_rate, rng)
                 sol = self._repair(sol, instance, order_asc, order_desc)
@@ -475,7 +513,7 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 count = max(1, int(round(pop * self.restart_fraction)))
                 for k in rng.choice(pop, size=count, replace=False):
                     positions[k] = rng.uniform(LOWER_BOUND, UPPER_BOUND, size=n)
-                    sol = (rng.random(n) < self._sigmoid(positions[k])).astype(np.int8)
+                    sol = self._decode_fresh(positions[k], instance, rng)
                     solutions[k] = self._repair(sol, instance, order_asc, order_desc)
                     value = instance.value(solutions[k])
                     fitness_values[k] = value
@@ -529,6 +567,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 "restarts": restarts,
                 "local_search": self.local_search,
                 "local_search_passes": self.local_search_passes,
+                "random_key": self.random_key,
+                "random_key_ratio": self.random_key_ratio,
                 "local_search_fill": self.local_search_fill,
                 "local_search_align": self.local_search_align,
                 "local_search_moves": ls_moves,
@@ -695,10 +735,7 @@ def _initialize_population(
 
     # 2. Giải mã và Repair nghiệm gốc
     for i in range(pop):
-        sol = (
-            rng.random(n)
-            < solver._sigmoid(base_positions[i])
-        ).astype(np.int8)
+        sol = solver._decode_fresh(base_positions[i], instance, rng)
 
         sol = solver._repair(
             sol,

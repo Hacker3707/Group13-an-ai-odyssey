@@ -900,6 +900,8 @@ class MainWindow(QMainWindow):
             "local_search_passes",
             "local_search_fill",
             "local_search_align",
+            "random_key",
+            "random_key_ratio",
 
             "vector_coefficients",
             "best_elitism",
