@@ -113,6 +113,7 @@ class MainWindow(QMainWindow):
         self._full_benchmark_active = False
         self._run_counter = 0
         self._experiment_counter = 0
+        self._all_runs = []
         self.kpi_labels = {}
         self.woa_kpi_labels = self.kpi_labels
         self._build_ui()
@@ -625,6 +626,11 @@ class MainWindow(QMainWindow):
         self.select_all_variants.toggled.connect(self._select_all_variants)
         self.run_button.clicked.connect(self._dispatch_run)
         self.variant_list.itemChanged.connect(self._on_variant_item_changed)
+        self.results_table.currentCellChanged.connect(
+            lambda row, *_args:
+            self.details.setPlainText(self._run_details_text(self._all_runs[row]))
+            if 0 <= row < len(self._all_runs) else None
+        )
         self._on_family_changed("Backtracking")
 
     FAMILY_SHORT = {"Backtracking": "Backtracking", "WOA": "WOA", "Hybrid Backtracking + WOA": "Hybrid"}
@@ -833,9 +839,21 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _run_details_text(run):
+        solution = run.get("solution")
+        if solution is not None:
+            try:
+                solution_values = list(solution)
+            except TypeError:
+                solution_values = None
+        else:
+            solution_values = None
+        if solution_values is None:
+            selection_path = "--"
+        else:
+            selection_path = "[" + ", ".join(str(value) for value in solution_values) + "]"
         detail_lines = [
             f'Dataset: {run.get("name", run.get("dataset", "--"))}',
-            f'Algorithm: {run.get("algorithm", "--")}',
+            f'Algorithm: {run.get("algorithm", run.get("algorithm_name", "--"))}',
             f'Items: {run.get("n", run.get("n_items", "--"))}',
             f'Reference optimum: {run.get("expected", run.get("ref_value", "--"))}',
             f'Best value: {run.get("best_value", "--")}',
@@ -844,6 +862,7 @@ class MainWindow(QMainWindow):
             f'Execution time: {float(run.get("time", run.get("exec_time", 0.0)) or 0.0):.6f}s',
             f'Feasible: {run.get("feasible", "--")}',
             f'Selected items: {run.get("selected_items", "--")}',
+            f'Selection path (item position: 1=take, 0=skip): {selection_path}',
             f'Solution vector: {run.get("solution", "--")}',
             f'Best position: {run.get("best_position", "--")}',
             f'Seed: {run.get("seed", "--")}',
@@ -998,13 +1017,10 @@ class MainWindow(QMainWindow):
         for key, value in values.items(): self.kpi_labels[key].setText(str(value))
         status = "PASS" if data.get("passed") is True else ("FAIL" if data.get("passed") is False else "COMPLETED")
         self.status_label.setText(f"Run completed: {status}")
-        detail_lines = [f'Dataset: {data.get("name", "--")}', f'Algorithm: {data.get("algorithm_name", self._active_family)}',
-            f'Items: {data.get("n", "--")}', f'Reference optimum: {data.get("expected", "--")}',
-            f'Best value: {best}', f'Total weight: {weight} / {capacity}', f'Execution time: {elapsed:.6f}s',
-            f'Feasible: {data.get("feasible", "--")}', f'Selected items: {data.get("selected_items", "--")}',
-            f'Solution vector: {data.get("solution", "--")}', f'Best position: {data.get("best_position", "--")}',
-            f'Seed: {data.get("seed", self.selected_seed())}']
-        self.details.setPlainText("\n".join(detail_lines))
+        detail_data = dict(data)
+        detail_data.setdefault("seed", self.selected_seed())
+        self.details.setPlainText(self._run_details_text(detail_data))
+        self._all_runs = [detail_data]
         self._append_row(self.results_table, [
             self._run_counter, data.get("algorithm_name", self._active_family), best,
             f"{weight}/{capacity}", f"{elapsed:.6f}",
@@ -1035,6 +1051,7 @@ class MainWindow(QMainWindow):
         self.algorithm_comparison_table.setRowCount(0)
         self._clear_algorithm_result_tabs()
         runs = data.get("runs", [])
+        self._all_runs = runs
         grouped_runs = {}
         for run in runs:
             variant = run.get("variant", run.get("algorithm", "--"))
