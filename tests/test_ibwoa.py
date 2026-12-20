@@ -50,7 +50,9 @@ class TestIBWOAInterface(unittest.TestCase):
     def test_default_name_lists_mechanisms(self):
         solver = ImprovedBinaryWOASolver(v_shaped=True, nonlinear_mutation=True)
         self.assertIn("V-shaped", solver.name)
-        self.assertIn("Nonlinear + Mutation", solver.name)
+        # nonlinear_mutation=True là tham số cũ, bật cả hai cơ chế tách rời.
+        self.assertIn("Nonlinear Convergence", solver.name)
+        self.assertIn("Bit Mutation", solver.name)
         self.assertNotIn("Two-stage", solver.name)
 
     def test_custom_name(self):
@@ -62,7 +64,8 @@ class TestIBWOAInterface(unittest.TestCase):
         meta = result.metadata
         self.assertTrue(meta["two_stage_repair"])
         self.assertFalse(meta["v_shaped"])
-        self.assertFalse(meta["nonlinear_mutation"])
+        self.assertFalse(meta["nonlinear_convergence"])
+        self.assertFalse(meta["bit_mutation"])
         self.assertEqual(meta["mutation_rate"], 0.0)
         self.assertIn("last_improvement_iteration", meta)
 
@@ -174,14 +177,16 @@ class TestMechanisms(unittest.TestCase):
 class TestVariants(unittest.TestCase):
     def test_variants(self):
         variants = build_ibwoa_variants(seed=1)
-        self.assertEqual(len(variants), 5)
-        flags = {name: (s.v_shaped, s.two_stage_repair, s.nonlinear_mutation)
+        self.assertEqual(len(variants), 7)
+        flags = {name: (s.v_shaped, s.two_stage_repair, s.nonlinear_convergence, s.bit_mutation)
                  for name, s in variants.items()}
-        self.assertEqual(flags["IBWOA-1 V-shaped"], (True, False, False))
-        self.assertEqual(flags["IBWOA-2 Two-stage Repair"], (False, True, False))
-        self.assertEqual(flags["IBWOA-3 Nonlinear + Mutation"], (False, False, True))
-        self.assertEqual(flags["IBWOA-4 Combined"], (True, True, True))
-        self.assertEqual(flags["IBWOA-5 Repair + Nonlinear"], (False, True, True))
+        self.assertEqual(flags["IBWOA-1 V-shaped"], (True, False, False, False))
+        self.assertEqual(flags["IBWOA-2 Two-stage Repair"], (False, True, False, False))
+        self.assertEqual(flags["IBWOA-3A Nonlinear Convergence"], (False, False, True, False))
+        self.assertEqual(flags["IBWOA-3B Bit Mutation"], (False, False, False, True))
+        self.assertEqual(flags["IBWOA-3C Nonlinear + Mutation"], (False, False, True, True))
+        self.assertEqual(flags["IBWOA-4 Combined"], (True, True, True, True))
+        self.assertEqual(flags["IBWOA-5 Repair + Nonlinear + Mutation"], (False, True, True, True))
 
     def test_all_variants_feasible_on_datasets(self):
         for name in ("small_n10_uncorrelated.json", "knapsack_n50_strongly_correlated.json"):
@@ -243,9 +248,10 @@ class TestExtraMechanisms(unittest.TestCase):
     def test_hill_climb_escapes_greedy_trap(self):
         solver = ImprovedBinaryWOASolver(local_search=True)
         start = np.array([0, 1, 1], dtype=np.int8)
-        improved, moves = solver._hill_climb(start, self.instance, self.order_desc)
+        improved, moves, checks = solver._hill_climb(start, self.instance, self.order_desc)
         self.assertTrue(self.instance.is_feasible(improved))
         self.assertGreaterEqual(moves, 1)
+        self.assertGreaterEqual(checks, moves)
         self.assertEqual(self.instance.value(improved), 11)
 
     def test_hill_climb_never_worse(self):
@@ -257,7 +263,7 @@ class TestExtraMechanisms(unittest.TestCase):
             order_desc = np.argsort(-(inst.v / inst.w), kind="stable")
             order_asc = np.argsort(inst.v / inst.w, kind="stable")
             x = solver._repair((rng.random(n) < 0.5).astype(np.int8), inst, order_asc, order_desc)
-            y, _ = solver._hill_climb(x, inst, order_desc)
+            y, _, _ = solver._hill_climb(x, inst, order_desc)
             self.assertTrue(inst.is_feasible(y))
             self.assertGreaterEqual(inst.value(y), inst.value(x))
 
@@ -283,7 +289,7 @@ class TestExtraMechanisms(unittest.TestCase):
         variants = build_extra_variants(seed=1)
         self.assertEqual(len(variants), 5)
         for solver in variants.values():
-            self.assertTrue(solver.two_stage_repair and solver.nonlinear_mutation)
+            self.assertTrue(solver.two_stage_repair and solver.nonlinear_convergence and solver.bit_mutation)
             self.assertFalse(solver.v_shaped)
         self.assertEqual(variants["IBWOA-6 Restart"].restart_after, 15)
         self.assertTrue(variants["IBWOA-7 Local Search"].local_search)

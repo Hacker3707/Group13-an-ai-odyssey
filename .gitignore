@@ -3,3 +3,4 @@ __pycache__/
 # Kết quả thực nghiệm sinh ra khi chạy ứng dụng
 data/experiment_logs/
 data/custom_presets.json.tmp
+data/custom_presets.json
