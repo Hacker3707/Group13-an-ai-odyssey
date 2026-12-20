@@ -23,6 +23,7 @@ SMALL = DATASETS / "small_n10_uncorrelated.json"
 MEDIUM = DATASETS / "knapsack_n50_uncorrelated.json"
 
 ALL_OFF = {key: False for key in MECHANISM_KEYS}
+LS_STEPS_ON = {"local_search_fill": True, "local_search_align": True}
 
 
 def builtin(code):
@@ -59,7 +60,7 @@ class TestBuiltinProfiles(unittest.TestCase):
         for key in ("two_stage_repair", "nonlinear_convergence", "bit_mutation"):
             self.assertTrue(ibwoa6[key])
         self.assertEqual(builtin("IBWOA-9").mechanisms, {
-            **ibwoa6, "local_search": True,
+            **ibwoa6, "local_search": True, **LS_STEPS_ON,
         })
 
     def test_global_best_archive_is_not_best_elitism(self):
@@ -97,7 +98,7 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
         reloaded = PresetStore(self.path)
         self.assertEqual([p.name for p in reloaded.custom_presets()], ["My IBWOA-11"])
         again = reloaded.get(preset.id)
-        self.assertEqual(again.mechanisms, {**ALL_OFF, **self.MECHS})
+        self.assertEqual(again.mechanisms, {**ALL_OFF, **self.MECHS, **LS_STEPS_ON})
         self.assertEqual(again.parameters["b"], 1.4)
         self.assertNotIn("population_size", again.parameters)
         self.assertNotIn("max_iterations", again.parameters)
@@ -149,7 +150,7 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
         self.assertIsInstance(solver, ImprovedBinaryWOASolver)
         result = solver.solve(KnapsackInstance([1, 2, 3], [3, 5, 6], 3))
         self.assertEqual(profile_from_solver(solver), {
-            **ALL_OFF, **self.MECHS, "restart": True,
+            **ALL_OFF, **self.MECHS, **LS_STEPS_ON, "restart": True,
             "cosine_convergence": True,
             "chaotic_initialization": True,
             "opposition_initialization": True,
@@ -188,7 +189,8 @@ class TestPresetStore(TempStoreMixin, unittest.TestCase):
         preset = self.store.create("Editable", {"bit_mutation": True}, {})
         updated = self.store.update(preset.id, "Edited", {"local_search": True}, {})
         self.assertEqual(updated.id, preset.id)
-        self.assertEqual(PresetStore(self.path).get(preset.id).mechanisms, {**ALL_OFF, "local_search": True})
+        self.assertEqual(PresetStore(self.path).get(preset.id).mechanisms,
+                         {**ALL_OFF, "local_search": True, **LS_STEPS_ON})
         self.store.delete(preset.id)
         self.assertEqual(PresetStore(self.path).custom_presets(), [])
 
@@ -368,7 +370,7 @@ class TestPresetPanelAndController(TempStoreMixin, unittest.TestCase):
         self.assertEqual(created[0].mechanisms, {
             **ALL_OFF, "two_stage_repair": True, "nonlinear_convergence": True,
             "bit_mutation": True, "local_search": True, "best_elitism": True,
-            "cosine_convergence": True,
+            "cosine_convergence": True, **LS_STEPS_ON,
         })
         self.assertTrue(created[0].build_solver(seed=7).cosine_convergence)
         self.assertFalse(self.panel.is_editing())

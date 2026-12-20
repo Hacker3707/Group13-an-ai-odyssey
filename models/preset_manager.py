@@ -46,8 +46,13 @@ MECHANISMS = (
      "Lật từng bit với xác suất mutation_rate (mặc định 1/n)."),
     ("restart", "Restart",
      "Khởi tạo lại một phần quần thể khi nghiệm tốt nhất đứng yên restart_after vòng."),
-    ("local_search", "Local search",
-     "Leo đồi đổi 1 vật đang chọn lấy 1 vật chưa chọn trên nghiệm tốt nhất."),
+    ("local_search", "Local search: swap 1-1",
+     "Leo đồi trên nghiệm tốt nhất: đổi 1 vật đang chọn lấy 1 vật chưa chọn, chọn cặp tăng giá trị nhiều nhất."),
+    ("local_search_fill", "Local search: greedy fill",
+     "Sau mỗi lần swap, thêm vật v/w cao còn vừa túi. Chỉ có tác dụng khi bật Local search: swap 1-1."),
+    ("local_search_align", "Local search: align leader",
+     "Leo đồi tìm ra nghiệm tốt hơn thì chỉnh vị trí thực của con đầu đàn theo nghiệm đó. "
+     "Chỉ có tác dụng khi bật Local search: swap 1-1."),
     ("vector_coefficients", "Vector coefficients",
      "Hệ số A và C dạng vector, mỗi chiều một giá trị ngẫu nhiên."),
     ("best_elitism", "Best elitism",
@@ -62,6 +67,22 @@ MECHANISMS = (
     ),
 )
 MECHANISM_KEYS = tuple(key for key, _, _ in MECHANISMS)
+# Hai bước phụ của Local Search: chỉ có tác dụng khi bật swap 1-1.
+LOCAL_SEARCH_STEPS = ("local_search_fill", "local_search_align")
+
+
+def normalize_mechanisms(mechanisms) -> Dict[str, bool]:
+    """
+    Đưa profile về đủ mọi khóa. Profile cũ (trước khi tách Local Search) không có
+    hai bước phụ: khi đó chúng đi theo local_search, đúng như Local Search gộp trước đây.
+    """
+    raw = dict(mechanisms or {})
+    for key in LOCAL_SEARCH_STEPS:
+        raw.setdefault(key, bool(raw.get("local_search")))
+    profile = {key: bool(raw.get(key, False)) for key in MECHANISM_KEYS}
+    for key in LOCAL_SEARCH_STEPS:
+        profile[key] = profile[key] and profile["local_search"]
+    return profile
 MECHANISM_LABELS = {key: label for key, label, _ in MECHANISMS}
 
 DEFAULT_PARAMETERS = {
@@ -129,6 +150,8 @@ def profile_from_solver(solver) -> Dict[str, bool]:
             bit_mutation=bool(solver.bit_mutation),
             restart=solver.restart_after is not None,
             local_search=bool(solver.local_search),
+            local_search_fill=bool(solver.local_search and solver.local_search_fill),
+            local_search_align=bool(solver.local_search and solver.local_search_align),
             vector_coefficients=bool(solver.vector_coefficients),
             best_elitism=bool(solver.best_elitism),
             chaotic_initialization=bool(solver.chaotic_initialization),
@@ -243,7 +266,7 @@ def custom_solver_kwargs(
     population_size=30,
     max_iterations=100,
 ) -> Dict:
-    m = {key: bool(mechanisms.get(key, False)) for key in MECHANISM_KEYS}
+    m = normalize_mechanisms(mechanisms)
     p = {
         **DEFAULT_PARAMETERS,
         **{
@@ -268,6 +291,8 @@ def custom_solver_kwargs(
         "restart_after": int(p["restart_after"]) if m["restart"] else None,
         "restart_fraction": float(p["restart_fraction"]),
         "local_search": m["local_search"],
+        "local_search_fill": m["local_search_fill"],
+        "local_search_align": m["local_search_align"],
         "local_search_passes": int(p["local_search_passes"]),
         "vector_coefficients": m["vector_coefficients"],
         "best_elitism": m["best_elitism"],
@@ -373,7 +398,7 @@ class PresetStore:
         os.replace(tmp, self.path)
 
     def _from_json(self, item) -> Preset:
-        mechanisms = {key: bool(item.get("mechanisms", {}).get(key, False)) for key in MECHANISM_KEYS}
+        mechanisms = normalize_mechanisms(item.get("mechanisms", {}))
         parameters = {
             key: value
             for key, value in item.get("parameters", {}).items()
@@ -461,7 +486,7 @@ class PresetStore:
 
     # ----- thao tác -----
     def create(self, name, mechanisms, parameters=None, base_preset=None) -> Preset:
-        mechanisms = {key: bool(mechanisms.get(key, False)) for key in MECHANISM_KEYS}
+        mechanisms = normalize_mechanisms(mechanisms)
         name, params = self._validate(name, mechanisms, parameters or {})
         now = _now()
         preset = Preset(
@@ -483,7 +508,7 @@ class PresetStore:
         preset = self.get(preset_id)
         if preset.is_builtin:
             raise PresetError("Không thể sửa Built-in Preset. Hãy lưu thành Preset mới.")
-        mechanisms = {key: bool(mechanisms.get(key, False)) for key in MECHANISM_KEYS}
+        mechanisms = normalize_mechanisms(mechanisms)
         name, params = self._validate(name, mechanisms, parameters or {}, exclude_id=preset_id)
         updated = Preset(
             id=preset.id,

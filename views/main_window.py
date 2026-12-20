@@ -898,6 +898,8 @@ class MainWindow(QMainWindow):
 
             "local_search",
             "local_search_passes",
+            "local_search_fill",
+            "local_search_align",
 
             "vector_coefficients",
             "best_elitism",

@@ -28,6 +28,11 @@ Ba cơ chế bổ sung (đề xuất thêm sau thực nghiệm #26, thử trên 
     6. local_search    : leo đồi (hill climbing) trên lời giải tốt nhất mỗi khi nó đổi:
                          thử đổi 1 vật đang chọn lấy 1 vật chưa chọn (swap 1-1) sao cho
                          tổng giá trị tăng mà vẫn vừa túi, lặp tới khi không còn bước tốt hơn.
+                         Hai bước phụ đi kèm, bật tắt riêng được (mặc định bật cả hai,
+                         đúng như phiên bản gộp trước đây):
+         local_search_fill : sau mỗi lần swap, thêm vật v/w cao còn vừa túi.
+         local_search_align: khi leo đồi tìm ra nghiệm tốt hơn, chỉnh vị trí thực
+                             của con đầu đàn theo nghiệm mới.
     7. vector_coefficients: A và C là vector (mỗi chiều một giá trị ngẫu nhiên) thay vì số,
                          mỗi chiều tự chọn vây mồi hay khám phá theo |A_j| < 1
                          (cơ chế vector-coefficient được tích hợp trong IBWOA).
@@ -80,6 +85,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
         restart_fraction: float = 0.5,
         local_search: bool = False,
         local_search_passes: int = 20,
+        local_search_fill: bool = True,
+        local_search_align: bool = True,
         vector_coefficients: bool = False,
         best_elitism: bool = False,
         chaotic_initialization: bool = False,
@@ -119,6 +126,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
         self.restart_fraction = restart_fraction
         self.local_search = local_search
         self.local_search_passes = local_search_passes
+        self.local_search_fill = local_search_fill
+        self.local_search_align = local_search_align
         self.vector_coefficients = vector_coefficients
         self.best_elitism = best_elitism
         self.chaotic_initialization = chaotic_initialization
@@ -144,7 +153,9 @@ class ImprovedBinaryWOASolver(BaseSolver):
         if self.restart_after:
             parts.append("Restart")
         if self.local_search:
-            parts.append("Local Search")
+            extras = [label for on, label in ((self.local_search_fill, "Fill"),
+                                              (self.local_search_align, "Align")) if not on]
+            parts.append("Local Search" + (f" without {' & '.join(extras)}" if extras else ""))
         if self.vector_coefficients:
             parts.append("Vector Coefficients")
         if self.best_elitism:
@@ -251,7 +262,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
         """
         Leo đồi bằng bước đổi 1-1: bỏ 1 vật đang chọn, thêm 1 vật chưa chọn.
         Mỗi lượt chọn cặp đổi làm tổng giá trị tăng nhiều nhất mà vẫn vừa túi,
-        sau đó lấp chỗ trống bằng vật có tỉ số v/w cao. Dừng khi không còn bước tốt hơn.
+        sau đó (nếu bật local_search_fill) lấp chỗ trống bằng vật có tỉ số v/w cao.
+        Dừng khi không còn bước tốt hơn.
         Trả về (lời giải mới, số bước đổi đã làm, số cặp swap đã kiểm tra).
         """
         solution = solution.copy()
@@ -280,10 +292,11 @@ class ImprovedBinaryWOASolver(BaseSolver):
             load += int(w[in_idx] - w[out_idx])
             moves += 1
 
-            for idx in order_desc:
-                if not solution[idx] and load + w[idx] <= cap:
-                    solution[idx] = 1
-                    load += int(w[idx])
+            if self.local_search_fill:
+                for idx in order_desc:
+                    if not solution[idx] and load + w[idx] <= cap:
+                        solution[idx] = 1
+                        load += int(w[idx])
 
         return solution, moves, candidate_checks
 
@@ -348,7 +361,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
             if moves and candidate_value > best_value:
                 best_selection = new_sol
                 best_value, best_weight = candidate_value, instance.weight(new_sol)
-                best_position = self._align_position(best_position, new_sol)
+                if self.local_search_align:
+                    best_position = self._align_position(best_position, new_sol)
                 return True
             return False
 
@@ -515,6 +529,8 @@ class ImprovedBinaryWOASolver(BaseSolver):
                 "restarts": restarts,
                 "local_search": self.local_search,
                 "local_search_passes": self.local_search_passes,
+                "local_search_fill": self.local_search_fill,
+                "local_search_align": self.local_search_align,
                 "local_search_moves": ls_moves,
                 "local_search_candidate_checks": ls_candidate_checks,
                 "local_search_fitness_evaluations": ls_fitness_evaluations,
